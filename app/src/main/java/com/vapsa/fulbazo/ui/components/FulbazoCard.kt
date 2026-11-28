@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 
 /**
@@ -18,15 +19,16 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun FulbazoCard(
     modifier: Modifier = Modifier,
+    shape: Shape = MaterialTheme.shapes.medium,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = CardDefaults.cardColors(containerColor = cardColor(), contentColor = MaterialTheme.colorScheme.onSurface)
     val elevation = CardDefaults.cardElevation(defaultElevation = 2.dp, pressedElevation = 4.dp)
     if (onClick != null) {
-        Card(onClick = onClick, modifier = modifier, colors = colors, elevation = elevation, content = content)
+        Card(onClick = onClick, modifier = modifier, shape = shape, colors = colors, elevation = elevation, content = content)
     } else {
-        Card(modifier = modifier, colors = colors, elevation = elevation, content = content)
+        Card(modifier = modifier, shape = shape, colors = colors, elevation = elevation, content = content)
     }
 }
 
