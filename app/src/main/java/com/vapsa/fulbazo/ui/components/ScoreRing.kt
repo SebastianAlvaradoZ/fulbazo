@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -23,8 +24,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vapsa.fulbazo.R
 import com.vapsa.fulbazo.domain.model.SkillScale
-
-import androidx.compose.ui.graphics.Color
 
 /**
  * Puntaje dentro de un anillo que se llena según la escala de 1 a 5: así se ve
@@ -36,7 +35,7 @@ fun ScoreRing(
     modifier: Modifier = Modifier,
     size: Dp = 64.dp,
     progressColor: Color = MaterialTheme.colorScheme.primary,
-    trackColor: Color = MaterialTheme.colorScheme.primaryContainer,
+    trackColor: Color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
 ) {
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
@@ -51,7 +50,7 @@ fun ScoreRing(
             modifier = Modifier.size(size),
             color = progressColor,
             trackColor = trackColor,
-            strokeWidth = size / 11,
+            strokeWidth = (size / 10).coerceAtLeast(4.dp),
             strokeCap = StrokeCap.Round,
         )
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -59,7 +58,7 @@ fun ScoreRing(
                 stringResource(R.string.stats_overall_value, value),
                 style = if (size >= 64.dp) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
+                color = progressColor,
             )
             Text(
                 stringResource(R.string.score_out_of, SkillScale.MAX),
