@@ -251,6 +251,7 @@ fun RegisterScreen(
             Button(
                 onClick = submit,
                 enabled = enabled,
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
