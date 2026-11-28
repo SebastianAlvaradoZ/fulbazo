@@ -24,12 +24,20 @@ import androidx.compose.ui.unit.dp
 import com.vapsa.fulbazo.R
 import com.vapsa.fulbazo.domain.model.SkillScale
 
+import androidx.compose.ui.graphics.Color
+
 /**
  * Puntaje dentro de un anillo que se llena según la escala de 1 a 5: así se ve
  * de un vistazo si 3.7 es mucho o poco. El anillo se llena con una animación.
  */
 @Composable
-fun ScoreRing(value: Double, modifier: Modifier = Modifier, size: Dp = 64.dp) {
+fun ScoreRing(
+    value: Double,
+    modifier: Modifier = Modifier,
+    size: Dp = 64.dp,
+    progressColor: Color = MaterialTheme.colorScheme.primary,
+    trackColor: Color = MaterialTheme.colorScheme.primaryContainer,
+) {
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
     val progress by animateFloatAsState(
@@ -41,8 +49,8 @@ fun ScoreRing(value: Double, modifier: Modifier = Modifier, size: Dp = 64.dp) {
         CircularProgressIndicator(
             progress = { progress },
             modifier = Modifier.size(size),
-            color = MaterialTheme.colorScheme.primary,
-            trackColor = MaterialTheme.colorScheme.primaryContainer,
+            color = progressColor,
+            trackColor = trackColor,
             strokeWidth = size / 11,
             strokeCap = StrokeCap.Round,
         )
