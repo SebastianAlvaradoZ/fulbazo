@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import com.vapsa.fulbazo.ui.theme.Spacing
 import com.vapsa.fulbazo.ui.theme.brandGradient
 
+import androidx.compose.foundation.BorderStroke
+
 /**
  * Portada del perfil: una banda verde con el degradado de la marca y el avatar
  * encima, mitad sobre la banda y mitad fuera; debajo, el apodo y los datos.
@@ -47,6 +49,7 @@ fun ProfileHeader(
                 contentDescription = null,
                 name = name,
                 size = avatarSize,
+                border = BorderStroke(3.dp, MaterialTheme.colorScheme.primary),
                 modifier = Modifier
                     .padding(top = 88.dp - avatarSize / 2)
                     .clip(CircleShape)

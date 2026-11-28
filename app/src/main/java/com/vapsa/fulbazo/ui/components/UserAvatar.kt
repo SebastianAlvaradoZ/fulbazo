@@ -23,6 +23,8 @@ import coil3.compose.AsyncImage
 import com.vapsa.fulbazo.R
 import com.vapsa.fulbazo.ui.theme.Poppins
 
+import androidx.compose.foundation.BorderStroke
+
 /**
  * Avatar circular. Sin foto muestra las iniciales del jugador sobre un color que
  * sale de su nombre (cada jugador tiene siempre el mismo); sin nombre, un icono.
@@ -36,6 +38,7 @@ fun UserAvatar(
     modifier: Modifier = Modifier,
     size: Dp = 96.dp,
     name: String? = null,
+    border: BorderStroke? = null,
 ) {
     val initials = name?.let(::initialsOf)
     val colors = initials?.let { avatarColors(name) }
@@ -44,6 +47,7 @@ fun UserAvatar(
         shape = CircleShape,
         color = colors?.first ?: MaterialTheme.colorScheme.secondaryContainer,
         contentColor = colors?.second ?: MaterialTheme.colorScheme.onSecondaryContainer,
+        border = border,
     ) {
         when {
             photoUri != null -> {

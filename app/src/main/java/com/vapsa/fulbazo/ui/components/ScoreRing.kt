@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -29,7 +30,13 @@ import com.vapsa.fulbazo.domain.model.SkillScale
  * de un vistazo si 3.7 es mucho o poco. El anillo se llena con una animación.
  */
 @Composable
-fun ScoreRing(value: Double, modifier: Modifier = Modifier, size: Dp = 64.dp) {
+fun ScoreRing(
+    value: Double,
+    modifier: Modifier = Modifier,
+    size: Dp = 64.dp,
+    progressColor: Color = MaterialTheme.colorScheme.primary,
+    trackColor: Color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+) {
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
     val progress by animateFloatAsState(
@@ -41,9 +48,9 @@ fun ScoreRing(value: Double, modifier: Modifier = Modifier, size: Dp = 64.dp) {
         CircularProgressIndicator(
             progress = { progress },
             modifier = Modifier.size(size),
-            color = MaterialTheme.colorScheme.primary,
-            trackColor = MaterialTheme.colorScheme.primaryContainer,
-            strokeWidth = size / 11,
+            color = progressColor,
+            trackColor = trackColor,
+            strokeWidth = (size / 10).coerceAtLeast(4.dp),
             strokeCap = StrokeCap.Round,
         )
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -51,7 +58,7 @@ fun ScoreRing(value: Double, modifier: Modifier = Modifier, size: Dp = 64.dp) {
                 stringResource(R.string.stats_overall_value, value),
                 style = if (size >= 64.dp) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
+                color = progressColor,
             )
             Text(
                 stringResource(R.string.score_out_of, SkillScale.MAX),

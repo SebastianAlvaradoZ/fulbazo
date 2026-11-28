@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -78,7 +79,13 @@ fun MatchCard(
     onClick: (() -> Unit)? = null,
     extraContent: @Composable (() -> Unit)? = null,
 ) {
-    FulbazoCard(modifier = modifier.fillMaxWidth(), onClick = onClick) { MatchCardContent(item, extraContent) }
+    FulbazoCard(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        onClick = onClick,
+    ) {
+        MatchCardContent(item, extraContent)
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
