@@ -221,6 +221,7 @@ fun MapScreen(
                 CourtsGoogleMap(
                     courts = uiState.courts,
                     matchCountByCourt = uiState.matchCountByCourt,
+                    selectedCourtId = uiState.selectedCourtId,
                     showMyLocation = uiState.locationPermission == LocationPermission.GRANTED,
                     userLocation = uiState.userLocation,
                     onCourtClick = actions.onOpenCourt,
@@ -231,6 +232,7 @@ fun MapScreen(
                 CourtsGridFallback(
                     courts = uiState.courts,
                     matchCountByCourt = uiState.matchCountByCourt,
+                    selectedCourtId = uiState.selectedCourtId,
                     onCourtClick = actions.onOpenCourt,
                     modifier = mapModifier,
                 )
@@ -368,11 +370,20 @@ private fun OfflineCourtsBanner(onRetry: () -> Unit) {
 /** Chips para filtrar los partidos por losa, con la cantidad de partidos de cada una. */
 @Composable
 private fun CourtFilter(uiState: MapUiState, actions: MapActions) {
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.map_filter_heading), style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (uiState.selectedCourtId != null) {
+            Text(stringResource(R.string.map_selected_marker), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 FilterChip(
                     selected = uiState.selectedCourtId == null,
+                    colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = MaterialTheme.colorScheme.primary,
+                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary),
                     onClick = { actions.onFilterCourt(null) },
                     label = { Text(stringResource(R.string.map_filter_all)) },
                 )
@@ -380,6 +391,9 @@ private fun CourtFilter(uiState: MapUiState, actions: MapActions) {
             items(uiState.filterCourts, key = { it.id }) { court ->
                 FilterChip(
                     selected = uiState.selectedCourtId == court.id,
+                    colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = MaterialTheme.colorScheme.primary,
+                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary),
                     onClick = { actions.onFilterCourt(court.id) },
                     label = {
                         Text(stringResource(R.string.map_filter_court, court.name, uiState.matchCountByCourt[court.id] ?: 0))
@@ -409,6 +423,7 @@ private fun GeoPoint.toLatLng() = LatLng(latitude, longitude)
 private fun CourtsGoogleMap(
     courts: List<Court>,
     matchCountByCourt: Map<String, Int>,
+    selectedCourtId: String?,
     showMyLocation: Boolean,
     userLocation: GeoPoint?,
     onCourtClick: (String) -> Unit,
@@ -460,10 +475,11 @@ private fun CourtsGoogleMap(
                         title = court.name,
                         snippet = stringResource(R.string.map_marker_snippet, matchCount),
                         icon = BitmapDescriptorFactory.defaultMarker(
-                            if (matchCount > 0) BitmapDescriptorFactory.HUE_GREEN else BitmapDescriptorFactory.HUE_AZURE,
+                            if (court.id == selectedCourtId) BitmapDescriptorFactory.HUE_ORANGE
+                            else if (matchCount > 0) BitmapDescriptorFactory.HUE_GREEN else BitmapDescriptorFactory.HUE_AZURE,
                         ),
-                        alpha = if (matchCount > 0) 1f else 0.7f,
-                        zIndex = if (matchCount > 0) 1f else 0f,
+                        alpha = if (matchCount > 0 || court.id == selectedCourtId) 1f else 0.7f,
+                        zIndex = if (court.id == selectedCourtId) 2f else if (matchCount > 0) 1f else 0f,
                         onClick = {
                             onCourtClick(court.id)
                             true // Sin la ventanita del marcador: se abre la hoja.
@@ -499,6 +515,7 @@ private fun CourtsGoogleMap(
 private fun CourtsGridFallback(
     courts: List<Court>,
     matchCountByCourt: Map<String, Int>,
+    selectedCourtId: String?,
     onCourtClick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -535,6 +552,7 @@ private fun CourtsGridFallback(
                     CourtMarker(
                         court = court,
                         matchCount = matchCountByCourt[court.id] ?: 0,
+                        selected = court.id == selectedCourtId,
                         onClick = { onCourtClick(court.id) },
                         // El área táctil (48 dp) se centra en el punto de la losa.
                         modifier = Modifier.offset(x = cx - 24.dp, y = cy - 24.dp),
@@ -559,12 +577,14 @@ private fun CourtsGridFallback(
 private fun CourtMarker(
     court: Court,
     matchCount: Int,
+    selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val hasMatches = matchCount > 0
     val dotSize by animateDpAsState(targetValue = if (hasMatches) 18.dp else 12.dp, label = "markerSize")
-    val description = stringResource(R.string.map_court_marker, court.name, matchCount)
+    val description = stringResource(R.string.map_court_marker, court.name, matchCount) +
+        if (selected) ", " + stringResource(R.string.map_marker_selected) else ""
     Box(
         modifier = modifier
             .size(48.dp)
@@ -575,8 +595,8 @@ private fun CourtMarker(
         Surface(
             modifier = Modifier.size(dotSize),
             shape = CircleShape,
-            color = if (hasMatches) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-            border = if (hasMatches) null else BorderStroke(2.dp, MaterialTheme.colorScheme.outline),
+            color = if (selected) MaterialTheme.colorScheme.tertiary else if (hasMatches) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+            border = if (hasMatches || selected) null else BorderStroke(2.dp, MaterialTheme.colorScheme.outline),
         ) {}
     }
 }
