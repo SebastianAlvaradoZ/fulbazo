@@ -1,6 +1,12 @@
 package com.vapsa.fulbazo.ui.friends
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,6 +14,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -21,10 +28,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,7 +42,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -62,11 +76,11 @@ fun FriendsRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val context = LocalContext.current
+    val errorMessage = stringResource(R.string.generic_error)
 
-    LaunchedEffect(uiState.actionFailed) {
+    LaunchedEffect(uiState.actionFailed, errorMessage) {
         if (uiState.actionFailed) {
-            snackbarHostState.showSnackbar(context.getString(R.string.generic_error))
+            snackbarHostState.showSnackbar(errorMessage)
             viewModel.onErrorShown()
         }
     }
@@ -103,41 +117,112 @@ fun FriendsScreen(
     modifier: Modifier = Modifier,
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    val searchFocus = remember { FocusRequester() }
 
     Column(modifier.fillMaxSize()) {
+        // El encabezado se oculta al buscar para dar espacio a los resultados.
+        if (!uiState.isSearchActive) {
+            CommunityBanner(Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+        }
         SearchField(
             query = uiState.query,
             onQueryChange = actions.onQueryChange,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .focusRequester(searchFocus),
         )
         when {
             uiState.isLoading -> LoadingState(Modifier.fillMaxWidth())
             uiState.isSearchActive -> SearchResults(uiState, actions)
             else -> {
-                PrimaryTabRow(selectedTabIndex = selectedTab) {
-                    Tab(
-                        selected = selectedTab == 0,
-                        onClick = { selectedTab = 0 },
-                        text = { Text(stringResource(R.string.friends_tab_friends, uiState.friends.size)) },
-                    )
-                    Tab(
-                        selected = selectedTab == 1,
-                        onClick = { selectedTab = 1 },
-                        text = { Text(stringResource(R.string.friends_tab_requests, uiState.incomingRequests.size)) },
-                    )
-                    Tab(
-                        selected = selectedTab == 2,
-                        onClick = { selectedTab = 2 },
-                        text = { Text(stringResource(R.string.friends_tab_groups, uiState.groups.size)) },
-                    )
+                // Las tarjetas reemplazan las pestañas: una sola navegación y un contador por sección.
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 6.dp)
+                        .selectableGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    CommunitySection("Amigos", uiState.friends.size, R.drawable.ic_group,
+                        selectedTab == 0, { selectedTab = 0 }, Modifier.weight(1f))
+                    CommunitySection("Solicitudes", uiState.incomingRequests.size, R.drawable.ic_person_add,
+                        selectedTab == 1, { selectedTab = 1 }, Modifier.weight(1f))
+                    CommunitySection("Grupos", uiState.groups.size, R.drawable.ic_group,
+                        selectedTab == 2, { selectedTab = 2 }, Modifier.weight(1f))
                 }
-                when (selectedTab) {
-                    0 -> FriendsList(uiState, actions)
-                    1 -> RequestsList(uiState, actions)
-                    else -> GroupsList(uiState, actions)
+                Box(Modifier.fillMaxWidth().weight(1f)) {
+                    when (selectedTab) {
+                        0 -> FriendsList(uiState, actions, onSearch = { searchFocus.requestFocus() })
+                        1 -> RequestsList(uiState, actions)
+                        else -> GroupsList(uiState, actions)
+                    }
                 }
             }
         }
+    }
+}
+
+// Fondo de cancha dibujado en Compose; no necesita imágenes ni bibliotecas externas.
+@Composable
+private fun CommunityBanner(modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(20.dp)
+    Box(
+        modifier.fillMaxWidth().clip(shape).background(
+            Brush.horizontalGradient(listOf(Color(0xFF174B2A), Color(0xFF2E7D32)))
+        ),
+    ) {
+        Canvas(Modifier.matchParentSize()) {
+            val ink = Color.White.copy(alpha = 0.19f)
+            val left = size.width * .66f
+            val top = size.height * .10f
+            val w = size.width * .32f
+            val h = size.height * .80f
+            val stroke = 1.5.dp.toPx()
+            drawRect(ink, Offset(left, top), Size(w, h), style = Stroke(stroke))
+            drawLine(ink, Offset(left + w / 2, top), Offset(left + w / 2, top + h), stroke)
+            drawCircle(ink, radius = minOf(w, h) * .22f,
+                center = Offset(left + w / 2, top + h / 2), style = Stroke(stroke))
+            drawRect(ink, Offset(left + w * .76f, top + h * .24f),
+                Size(w * .24f, h * .52f), style = Stroke(stroke))
+        }
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Mi comunidad", style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold, color = Color.White)
+            Text("Encuentra compañeros de juego y forma tu equipo.",
+                style = MaterialTheme.typography.bodySmall, color = Color.White)
+        }
+    }
+}
+
+@Composable
+private fun CommunitySection(
+    label: String,
+    count: Int,
+    iconRes: Int,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(16.dp)
+    val accent = if (label == "Solicitudes" && count > 0 && !selected) colors.tertiary else colors.primary
+    Column(
+        modifier = modifier.clip(shape)
+            .background(if (selected) colors.primaryContainer else colors.surface)
+            .border(1.dp, if (selected) colors.primary else colors.outlineVariant, shape)
+            .selectable(selected = selected, onClick = onClick, role = Role.Tab)
+            .heightIn(min = 76.dp)
+            .padding(horizontal = 4.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(painterResource(iconRes), contentDescription = null, modifier = Modifier.size(19.dp), tint = accent)
+            Text(count.toString(), style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold, color = accent)
+        }
+        Text(label, style = MaterialTheme.typography.labelSmall,
+            color = if (selected) colors.onPrimaryContainer else colors.onSurface,
+            textAlign = TextAlign.Center)
     }
 }
 
@@ -148,6 +233,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier
         onValueChange = onQueryChange,
         modifier = modifier.fillMaxWidth(),
         singleLine = true,
+        shape = RoundedCornerShape(18.dp),
         placeholder = { Text(stringResource(R.string.friends_search_hint)) },
         leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
         trailingIcon = {
@@ -192,9 +278,21 @@ private fun SearchResults(uiState: FriendsUiState, actions: FriendsActions) {
 }
 
 @Composable
-private fun FriendsList(uiState: FriendsUiState, actions: FriendsActions) {
+private fun FriendsList(uiState: FriendsUiState, actions: FriendsActions, onSearch: () -> Unit) {
     if (uiState.friends.isEmpty()) {
-        EmptyState(stringResource(R.string.friends_empty), iconRes = R.drawable.ic_group)
+        LazyColumn(
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            item { EmptyState(stringResource(R.string.friends_empty), iconRes = R.drawable.ic_group) }
+            item {
+                Button(onClick = onSearch, modifier = Modifier.fillMaxWidth()) {
+                    Icon(painterResource(R.drawable.ic_search), null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Buscar jugadores")
+                }
+            }
+        }
         return
     }
     var toRemove by remember { mutableStateOf<PlayerSummary?>(null) }
@@ -311,24 +409,26 @@ private fun PlayerLazyList(
 ) {
     LazyColumn(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(players, key = { it.id }) { player ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .animateItem()
-                    .padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                PlayerRow(
-                    player,
-                    subtitle = "${player.fullName} · ${player.district}",
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable { onOpenPlayer(player.id) },
-                )
-                action(player)
+            FulbazoCard(Modifier.fillMaxWidth().animateItem()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f).clickable { onOpenPlayer(player.id) },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        PlayerRow(player, subtitle = "${player.fullName} · ${player.district}",
+                            modifier = Modifier.weight(1f))
+                        Text("›", style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.primary)
+                    }
+                    action(player)
+                }
             }
         }
     }
