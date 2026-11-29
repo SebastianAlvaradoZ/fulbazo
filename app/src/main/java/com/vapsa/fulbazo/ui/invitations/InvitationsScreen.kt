@@ -1,6 +1,12 @@
 package com.vapsa.fulbazo.ui.invitations
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -26,7 +32,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -50,13 +55,14 @@ fun InvitationsRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val context = LocalContext.current
+    val fullMessage = stringResource(R.string.invitations_match_full)
+    val genericMessage = stringResource(R.string.generic_error)
 
     LaunchedEffect(uiState.actionError) {
         val error = uiState.actionError ?: return@LaunchedEffect
         val message = when (error) {
-            InvitationActionError.MATCH_FULL -> context.getString(R.string.invitations_match_full)
-            InvitationActionError.FAILED -> context.getString(R.string.generic_error)
+            InvitationActionError.MATCH_FULL -> fullMessage
+            InvitationActionError.FAILED -> genericMessage
         }
         snackbarHostState.showSnackbar(message)
         viewModel.onErrorShown()
@@ -106,16 +112,28 @@ fun InvitationsScreen(
             when (current) {
                 ScreenPhase.LOADING -> LoadingState(contentModifier)
                 ScreenPhase.ERROR -> ErrorState(stringResource(R.string.invitations_load_error), contentModifier)
-                ScreenPhase.EMPTY -> EmptyState(
-                    stringResource(R.string.invitations_empty),
-                    contentModifier,
-                    iconRes = R.drawable.ic_notifications,
-                )
-                ScreenPhase.CONTENT -> LazyColumn(
+                ScreenPhase.EMPTY, ScreenPhase.CONTENT -> LazyColumn(
                     modifier = contentModifier,
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    item { InvitationSummary(uiState.pending.size) }
+                    if (current == ScreenPhase.EMPTY) {
+                        item {
+                            EmptyState(
+                                stringResource(R.string.invitations_empty),
+                                Modifier.fillMaxWidth(),
+                                iconRes = R.drawable.ic_notifications,
+                            )
+                        }
+                        item { InvitationHint() }
+                        item {
+                            OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
+                                Icon(painterResource(R.drawable.ic_arrow_back), null, Modifier.size(18.dp))
+                                Text("Volver", modifier = Modifier.padding(start = 8.dp))
+                            }
+                        }
+                    }
                     if (uiState.pending.isNotEmpty()) {
                         item { SectionTitle(stringResource(R.string.invitations_pending)) }
                         items(uiState.pending, key = { it.invitationId }) { item ->
@@ -141,7 +159,7 @@ private fun InvitationCard(
     onRespond: (String, Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Un solo Column: en un LazyColumn, varios elementos sueltos se superpondrían.
+    // Mantener el contenido de cada invitación en una sola columna.
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         InvitationCardContent(item, busy, onRespond)
     }
@@ -153,11 +171,20 @@ private fun InvitationCardContent(
     busy: Boolean,
     onRespond: (String, Boolean) -> Unit,
 ) {
-    Text(
-        text = stringResource(R.string.invitations_from, item.fromNickname),
-        style = MaterialTheme.typography.bodyLarge,
-        fontWeight = FontWeight.SemiBold,
-    )
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(painterResource(R.drawable.ic_notifications), null,
+            modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+        Text(
+            text = stringResource(R.string.invitations_from, item.fromNickname),
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f),
+        )
+    }
     val match = item.match
     if (match == null) {
         FulbazoCard(Modifier.fillMaxWidth()) {
@@ -171,15 +198,24 @@ private fun InvitationCardContent(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
             ) {
-                OutlinedButton(onClick = { onRespond(item.invitationId, false) }, enabled = !busy) {
+                OutlinedButton(
+                    onClick = { onRespond(item.invitationId, false) },
+                    enabled = !busy,
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    modifier = Modifier.weight(1f),
+                ) {
                     Text(stringResource(R.string.action_decline))
                 }
-                Button(onClick = { onRespond(item.invitationId, true) }, enabled = !busy) {
+                Button(
+                    onClick = { onRespond(item.invitationId, true) },
+                    enabled = !busy,
+                    modifier = Modifier.weight(1f),
+                ) {
                     Text(stringResource(R.string.action_accept))
                 }
             }
-            InvitationStatus.ACCEPTED -> StatusText(stringResource(R.string.invitations_accepted))
-            InvitationStatus.DECLINED -> StatusText(stringResource(R.string.invitations_declined))
+            InvitationStatus.ACCEPTED -> StatusText(stringResource(R.string.invitations_accepted), accepted = true)
+            InvitationStatus.DECLINED -> StatusText(stringResource(R.string.invitations_declined), accepted = false)
         }
     }
 }
@@ -190,6 +226,65 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun StatusText(text: String) {
-    Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+private fun StatusText(text: String, accepted: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        color = if (accepted) colors.primaryContainer else colors.errorContainer,
+        contentColor = if (accepted) colors.onPrimaryContainer else colors.onErrorContainer,
+        shape = RoundedCornerShape(12.dp),
+    ) {
+        Text(text, Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+// El resumen utiliza la cantidad real de invitaciones pendientes.
+@Composable
+private fun InvitationSummary(pending: Int) {
+    val colors = MaterialTheme.colorScheme
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.primary, contentColor = colors.onPrimary),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Tus invitaciones", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text("Acepta el reto y vuelve a la cancha.", style = MaterialTheme.typography.bodyMedium)
+                }
+                Icon(painterResource(R.drawable.ic_notifications), null, Modifier.size(36.dp))
+            }
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = colors.primaryContainer,
+                contentColor = colors.onPrimaryContainer,
+                shape = RoundedCornerShape(14.dp),
+            ) {
+                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Icon(painterResource(R.drawable.ic_notifications), null, Modifier.size(22.dp))
+                    Text(pending.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text("Invitaciones pendientes", style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InvitationHint() {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = colors.secondaryContainer,
+        contentColor = colors.onSecondaryContainer,
+        shape = RoundedCornerShape(16.dp),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Prepárate para jugar", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text("Aquí aparecerán las invitaciones a partidos que recibas de tus amigos.",
+                style = MaterialTheme.typography.bodyMedium)
+        }
+    }
 }
