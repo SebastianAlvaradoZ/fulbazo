@@ -81,7 +81,7 @@ fun MatchCard(
 ) {
     FulbazoCard(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(22.dp),
         onClick = onClick,
     ) {
         MatchCardContent(item, extraContent)
@@ -100,7 +100,7 @@ private fun MatchCardContent(item: MatchItem, extraContent: @Composable (() -> U
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 Text(
                     text = item.courtName,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleLarge,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -127,7 +127,14 @@ private fun MatchCardContent(item: MatchItem, extraContent: @Composable (() -> U
                 }
             }
         }
-        SpotsBar(item, spotsLeft, finished)
+        Surface(
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = Spacing.sm)) {
+                SpotsBar(item, spotsLeft, finished)
+            }
+        }
         if (item.description.isNotBlank()) {
             Text(
                 text = item.description,
@@ -147,7 +154,7 @@ private fun DateBlock(dateTime: LocalDateTime, finished: Boolean) {
     Surface(shape = MaterialTheme.shapes.medium, color = container, contentColor = content) {
         Column(
             modifier = Modifier
-                .width(56.dp)
+                .width(64.dp)
                 .padding(vertical = Spacing.sm),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -176,7 +183,7 @@ private fun InfoChip(@DrawableRes iconRes: Int, text: String) {
             horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
         ) {
             Icon(painterResource(iconRes), contentDescription = null, modifier = Modifier.size(14.dp))
-            Text(text, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+            Text(text, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
