@@ -341,12 +341,12 @@ private fun NearbyMatchesList(
                         if (uiState.selectedCourtId == null) R.string.map_empty else R.string.map_filter_empty,
                     ),
                     iconRes = R.drawable.ic_matches,
+                    title = stringResource(
+                        if (uiState.selectedCourtId == null) R.string.map_no_matches_title else R.string.map_no_filtered_matches_title,
+                    ),
+                    actionLabel = uiState.selectedCourtId?.let { stringResource(R.string.map_clear_filter) },
+                    onAction = { actions.onFilterCourt(null) },
                 )
-                if (uiState.selectedCourtId != null) {
-                    TextButton(onClick = { actions.onFilterCourt(null) }, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.map_clear_filter))
-                    }
-                }
             }
             else -> items(uiState.matches, key = { it.matchId }) { item ->
                 MatchCard(item, onClick = { actions.onOpenMatch(item.matchId) }, modifier = Modifier.animateItem())
@@ -368,11 +368,10 @@ private fun OfflineCourtsBanner(onRetry: () -> Unit) {
             modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                stringResource(R.string.map_courts_offline),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f),
-            )
+            Column(Modifier.weight(1f).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.map_saved_courts_title), style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.map_courts_offline), style = MaterialTheme.typography.bodyMedium)
+            }
             TextButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
         }
     }

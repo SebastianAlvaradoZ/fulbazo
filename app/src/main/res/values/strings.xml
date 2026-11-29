@@ -28,7 +28,7 @@
     <string name="map_location_settings">Abrir ajustes</string>
     <string name="match_distance_km">a %1$.1f km</string>
     <string name="match_distance_m">a %1$d m</string>
-    <string name="map_empty">No hay partidos próximos. ¡Crea el primero!</string>
+    <string name="map_empty">Puedes crear un partido y empezar a reunir jugadores.</string>
     <string name="map_load_error">No se pudieron cargar los partidos</string>
     <string name="map_create_match">Crear partido</string>
 
@@ -143,7 +143,7 @@
     <string name="map_filter_all">Todas</string>
     <string name="map_filter_court">%1$s (%2$d)</string>
     <string name="map_view_court">Ver losa</string>
-    <string name="map_filter_empty">No hay partidos próximos en esta losa</string>
+    <string name="map_filter_empty">Quita el filtro para ver partidos en otras losas.</string>
     <string name="map_court_marker">%1$s, %2$d partidos próximos</string>
     <string name="court_upcoming">Próximos partidos</string>
     <string name="court_no_matches">Aún no hay partidos aquí</string>
@@ -368,7 +368,7 @@
     <string name="teams_regenerate">Volver a armar</string>
 
     <!-- Losas sin conexión -->
-    <string name="map_courts_offline">Sin conexión: mostrando las losas guardadas.</string>
+    <string name="map_courts_offline">Puedes consultar las losas disponibles en el teléfono mientras recuperas la conexión.</string>
     <string name="map_courts_offline_error">No se pudieron cargar las losas. Revisa tu conexión e inténtalo de nuevo.</string>
 
     <!-- Sin conexión -->
@@ -406,4 +406,10 @@
         <item quantity="other">%d partidos próximos</item>
     </plurals>
     <string name="map_marker_selected">losa seleccionada</string>
+    <string name="state_no_results">Sin resultados</string>
+    <string name="state_unavailable_title">Información no disponible</string>
+    <string name="state_error_title">Algo salió mal</string>
+    <string name="map_no_matches_title">Aún no hay partidos próximos</string>
+    <string name="map_no_filtered_matches_title">Sin partidos en esta losa</string>
+    <string name="map_saved_courts_title">Mostrando losas guardadas</string>
 </resources>

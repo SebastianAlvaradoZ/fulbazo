@@ -1,6 +1,7 @@
 package com.vapsa.fulbazo.ui.components
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,10 +11,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,68 +39,91 @@ fun LoadingState(modifier: Modifier = Modifier) {
  * [iconRes] agrega un ícono pequeño que dice de qué es la lista (partidos, amigos…).
  */
 @Composable
-fun EmptyState(message: String, modifier: Modifier = Modifier, iconRes: Int? = null) {
-    Surface(modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow) {
-    Column(
-        modifier = Modifier.fillMaxWidth()
-            .padding(horizontal = 32.dp, vertical = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+fun EmptyState(
+    message: String,
+    modifier: Modifier = Modifier,
+    iconRes: Int? = null,
+    title: String = stringResource(R.string.state_no_results),
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = scheme.surfaceContainerLowest,
+        border = BorderStroke(1.dp, scheme.outlineVariant),
     ) {
-        Box(contentAlignment = Alignment.BottomEnd) {
-            Image(
-                painter = painterResource(R.drawable.ill_empty),
-                contentDescription = null,
-                modifier = Modifier.size(width = 160.dp, height = 120.dp),
-            )
-            iconRes?.let {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(36.dp),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(painterResource(it), contentDescription = null, modifier = Modifier.size(20.dp))
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Box(contentAlignment = Alignment.BottomEnd) {
+                Image(
+                    painter = painterResource(R.drawable.ill_empty),
+                    contentDescription = null,
+                    modifier = Modifier.size(width = 132.dp, height = 96.dp),
+                )
+                iconRes?.let {
+                    Surface(
+                        shape = CircleShape,
+                        color = scheme.primaryContainer,
+                        contentColor = scheme.onPrimaryContainer,
+                        modifier = Modifier.size(36.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(painterResource(it), contentDescription = null, modifier = Modifier.size(20.dp))
+                        }
                     }
                 }
             }
+            Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+            Text(
+                message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = scheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            if (actionLabel != null && onAction != null) {
+                Button(onClick = onAction) { Text(actionLabel) }
+            }
         }
-        Text(
-            text = message,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-    }
     }
 }
 
 /** Mensaje de error con botón opcional para reintentar. */
 @Composable
 fun ErrorState(message: String, modifier: Modifier = Modifier, onRetry: (() -> Unit)? = null) {
-    Surface(modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f)) {
-    Column(
-        modifier = Modifier.fillMaxWidth()
-            .padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = scheme.errorContainer,
+        contentColor = scheme.onErrorContainer,
     ) {
-        Image(
-            painter = painterResource(R.drawable.ill_error),
-            contentDescription = null,
-            modifier = Modifier.size(width = 160.dp, height = 120.dp),
-        )
-        Text(text = message, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
-        onRetry?.let {
-            Button(onClick = it) {
-                Icon(painterResource(R.drawable.ic_refresh), contentDescription = null, modifier = Modifier.size(20.dp))
-                Text(stringResource(R.string.action_retry), modifier = Modifier.padding(start = 8.dp))
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Image(
+                painter = painterResource(R.drawable.ill_error),
+                contentDescription = null,
+                modifier = Modifier.size(width = 132.dp, height = 96.dp),
+            )
+            Text(stringResource(R.string.state_error_title), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+            Text(message, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+            if (onRetry != null) {
+                Button(
+                    onClick = onRetry,
+                    colors = ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError),
+                ) {
+                    Icon(painterResource(R.drawable.ic_refresh), contentDescription = null, modifier = Modifier.size(20.dp))
+                    Text(stringResource(R.string.action_retry), modifier = Modifier.padding(start = 8.dp))
+                }
             }
         }
-    }
     }
 }
 

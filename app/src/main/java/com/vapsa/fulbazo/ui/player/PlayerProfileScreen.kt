@@ -175,7 +175,12 @@ fun PlayerProfileScreen(
                     contentModifier,
                     onRetry = actions.onRetry,
                 )
-                ScreenPhase.EMPTY -> EmptyState(stringResource(R.string.player_not_found), contentModifier)
+                ScreenPhase.EMPTY -> EmptyState(
+                    stringResource(R.string.player_not_found),
+                    contentModifier,
+                    iconRes = R.drawable.ic_profile,
+                    title = stringResource(R.string.state_unavailable_title),
+                )
                 ScreenPhase.CONTENT -> if (player != null) Column(
                     modifier = contentModifier.verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally,

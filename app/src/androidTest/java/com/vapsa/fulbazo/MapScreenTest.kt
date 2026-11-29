@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vapsa.fulbazo.domain.model.Court
+import com.vapsa.fulbazo.domain.repository.CourtSyncStatus
 import com.vapsa.fulbazo.ui.map.MAP_MATCHES_LIST_TAG
 import com.vapsa.fulbazo.ui.map.LocationPermission
 import com.vapsa.fulbazo.ui.map.MapActions
@@ -97,6 +98,29 @@ class MapScreenTest {
         composeRule.onNodeWithText("0 partidos próximos").assertExists()
         composeRule.onNodeWithText("Quitar filtro").performScrollTo().performClick()
         composeRule.onNodeWithText("Quitar filtro").assertDoesNotExist()
+    }
+
+    @Test
+    fun courtDownloadError_showsRetryAndCallsExistingAction() {
+        var retries = 0
+        composeRule.setContent {
+            FulbazoTheme {
+                MapScreen(
+                    uiState = MapUiState(
+                        isLoading = false,
+                        mapsAvailable = false,
+                        courtSync = CourtSyncStatus.OFFLINE,
+                    ),
+                    actions = MapActions(onRetryCourts = { retries++ }),
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag(MAP_MATCHES_LIST_TAG).performScrollToIndex(1)
+        composeRule.onNodeWithText("Algo salió mal").assertExists()
+        composeRule.onNodeWithText("Aún no hay partidos próximos").assertDoesNotExist()
+        composeRule.onNodeWithText("Reintentar").performScrollTo().performClick()
+        composeRule.runOnIdle { assertEquals(1, retries) }
     }
 
     @Test

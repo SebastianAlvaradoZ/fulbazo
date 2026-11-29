@@ -200,6 +200,7 @@ fun MatchDetailScreen(
                     stringResource(R.string.match_detail_not_found),
                     contentModifier,
                     iconRes = R.drawable.ic_matches,
+                    title = stringResource(R.string.state_unavailable_title),
                 )
                 ScreenPhase.CONTENT -> if (match != null) Box(contentModifier) {
                 Box(
