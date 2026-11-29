@@ -1,11 +1,16 @@
 package com.vapsa.fulbazo
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vapsa.fulbazo.domain.model.Court
+import com.vapsa.fulbazo.ui.map.MAP_MATCHES_LIST_TAG
 import com.vapsa.fulbazo.ui.map.LocationPermission
 import com.vapsa.fulbazo.ui.map.MapActions
 import com.vapsa.fulbazo.ui.map.MapScreen
@@ -67,6 +72,31 @@ class MapScreenTest {
     fun grantedLocation_hidesBanner() {
         show(MapUiState(isLoading = false, courts = courts, locationPermission = LocationPermission.GRANTED, mapsAvailable = false))
         composeRule.onNodeWithText("Activa tu ubicación", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun selectingCourt_showsDetailsAndCanClearFilter() {
+        val selectedCourt = mutableStateOf<String?>(null)
+        composeRule.setContent {
+            FulbazoTheme {
+                MapScreen(
+                    uiState = MapUiState(
+                        isLoading = false,
+                        courts = courts,
+                        selectedCourtId = selectedCourt.value,
+                        mapsAvailable = false,
+                    ),
+                    actions = MapActions(onFilterCourt = { selectedCourt.value = it }),
+                )
+            }
+        }
+
+        val matches = composeRule.onNodeWithTag(MAP_MATCHES_LIST_TAG)
+        matches.performScrollToIndex(1)
+        composeRule.onNodeWithText("Losa Deportiva Cayma (0)").performClick()
+        composeRule.onNodeWithText("0 partidos próximos").assertExists()
+        composeRule.onNodeWithText("Quitar filtro").performScrollTo().performClick()
+        composeRule.onNodeWithText("Quitar filtro").assertDoesNotExist()
     }
 
     @Test

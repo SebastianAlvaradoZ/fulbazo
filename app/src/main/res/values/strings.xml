@@ -398,6 +398,10 @@
     <string name="register_section_account">Datos de acceso</string>
     <string name="map_filter_heading">Filtrar por losa</string>
     <string name="map_clear_filter">Ver todas las losas</string>
-    <string name="map_selected_marker">La losa seleccionada aparece en naranja en el mapa.</string>
+    <string name="map_remove_filter">Quitar filtro</string>
+    <plurals name="map_active_court_matches">
+        <item quantity="one">%d partido próximo</item>
+        <item quantity="other">%d partidos próximos</item>
+    </plurals>
     <string name="map_marker_selected">losa seleccionada</string>
 </resources>

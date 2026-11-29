@@ -16,11 +16,13 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,6 +35,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -53,11 +57,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -372,45 +378,82 @@ private fun OfflineCourtsBanner(onRetry: () -> Unit) {
     }
 }
 
-/** Chips para filtrar los partidos por losa, con la cantidad de partidos de cada una. */
+/** Filtros y resumen contextual de la losa activa. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CourtFilter(uiState: MapUiState, actions: MapActions) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(stringResource(R.string.map_filter_heading), style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (uiState.selectedCourtId != null) {
-            Text(stringResource(R.string.map_selected_marker), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            item {
-                FilterChip(
-                    selected = uiState.selectedCourtId == null,
-                    colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.primary,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary),
-                    onClick = { actions.onFilterCourt(null) },
-                    label = { Text(stringResource(R.string.map_filter_all)) },
-                )
+    val scheme = MaterialTheme.colorScheme
+    val selectedCourt = uiState.courts.firstOrNull { it.id == uiState.selectedCourtId }
+    val chipColors = FilterChipDefaults.filterChipColors(
+        selectedContainerColor = scheme.tertiaryContainer,
+        selectedLabelColor = scheme.onTertiaryContainer,
+        selectedLeadingIconColor = scheme.onTertiaryContainer,
+    )
+    Surface(shape = MaterialTheme.shapes.large, color = scheme.surfaceContainer) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.map_filter_heading), style = MaterialTheme.typography.titleMedium)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item {
+                    FilterChip(
+                        selected = uiState.selectedCourtId == null,
+                        colors = chipColors,
+                        onClick = { actions.onFilterCourt(null) },
+                        label = { Text(stringResource(R.string.map_filter_all)) },
+                    )
+                }
+                items(uiState.filterCourts, key = { it.id }) { court ->
+                    val selected = uiState.selectedCourtId == court.id
+                    FilterChip(
+                        selected = selected,
+                        colors = chipColors,
+                        onClick = { actions.onFilterCourt(court.id) },
+                        leadingIcon = if (selected) {
+                            { Icon(painterResource(R.drawable.ic_place), null, Modifier.size(18.dp)) }
+                        } else null,
+                        label = {
+                            Text(
+                                stringResource(R.string.map_filter_court, court.name, uiState.matchCountByCourt[court.id] ?: 0),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                    )
+                }
             }
-            items(uiState.filterCourts, key = { it.id }) { court ->
-                FilterChip(
-                    selected = uiState.selectedCourtId == court.id,
-                    colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.primary,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary),
-                    onClick = { actions.onFilterCourt(court.id) },
-                    label = {
-                        Text(stringResource(R.string.map_filter_court, court.name, uiState.matchCountByCourt[court.id] ?: 0))
-                    },
-                )
-            }
-        }
-        // Con una losa elegida, se puede abrir su detalle.
-        AnimatedVisibility(visible = uiState.selectedCourtId != null) {
-            Row {
-                TextButton(onClick = { uiState.selectedCourtId?.let(actions.onOpenCourt) }) {
-                    Text(stringResource(R.string.map_view_court))
+            if (uiState.selectedCourtId != null) {
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = scheme.tertiaryContainer,
+                    contentColor = scheme.onTertiaryContainer,
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (selectedCourt != null) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(painterResource(R.drawable.ic_place), null, Modifier.size(24.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(selectedCourt.name, style = MaterialTheme.typography.titleMedium)
+                                    if (selectedCourt.district.isNotBlank()) {
+                                        Text(selectedCourt.district, style = MaterialTheme.typography.bodyMedium)
+                                    }
+                                }
+                            }
+                            val count = uiState.matchCountByCourt[selectedCourt.id] ?: 0
+                            Text(
+                                pluralStringResource(R.plurals.map_active_court_matches, count, count),
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                        }
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (selectedCourt != null) {
+                                OutlinedButton(onClick = { actions.onOpenCourt(selectedCourt.id) }) {
+                                    Text(stringResource(R.string.map_view_court))
+                                }
+                            }
+                            TextButton(onClick = { actions.onFilterCourt(null) }) {
+                                Text(stringResource(R.string.map_remove_filter))
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -587,7 +630,7 @@ private fun CourtMarker(
     modifier: Modifier = Modifier,
 ) {
     val hasMatches = matchCount > 0
-    val dotSize by animateDpAsState(targetValue = if (hasMatches) 18.dp else 12.dp, label = "markerSize")
+    val dotSize by animateDpAsState(targetValue = if (selected) 26.dp else if (hasMatches) 18.dp else 12.dp, label = "markerSize")
     val description = stringResource(R.string.map_court_marker, court.name, matchCount) +
         if (selected) ", " + stringResource(R.string.map_marker_selected) else ""
     Box(
@@ -601,7 +644,11 @@ private fun CourtMarker(
             modifier = Modifier.size(dotSize),
             shape = CircleShape,
             color = if (selected) MaterialTheme.colorScheme.tertiary else if (hasMatches) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-            border = if (hasMatches || selected) null else BorderStroke(2.dp, MaterialTheme.colorScheme.outline),
+            border = when {
+                selected -> BorderStroke(2.dp, MaterialTheme.colorScheme.onTertiary)
+                hasMatches -> null
+                else -> BorderStroke(2.dp, MaterialTheme.colorScheme.outline)
+            },
         ) {}
     }
 }
