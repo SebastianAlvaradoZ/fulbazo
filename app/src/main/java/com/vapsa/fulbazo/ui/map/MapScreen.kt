@@ -336,6 +336,11 @@ private fun NearbyMatchesList(
                     ),
                     iconRes = R.drawable.ic_matches,
                 )
+                if (uiState.selectedCourtId != null) {
+                    TextButton(onClick = { actions.onFilterCourt(null) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.map_clear_filter))
+                    }
+                }
             }
             else -> items(uiState.matches, key = { it.matchId }) { item ->
                 MatchCard(item, onClick = { actions.onOpenMatch(item.matchId) }, modifier = Modifier.animateItem())

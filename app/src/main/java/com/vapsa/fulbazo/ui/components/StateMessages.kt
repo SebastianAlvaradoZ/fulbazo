@@ -39,9 +39,10 @@ fun LoadingState(modifier: Modifier = Modifier) {
  */
 @Composable
 fun EmptyState(message: String, modifier: Modifier = Modifier, iconRes: Int? = null) {
+    Surface(modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow) {
     Column(
-        modifier = modifier
-            .fillMaxWidth()
+        modifier = Modifier.fillMaxWidth()
             .padding(horizontal = 32.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -72,14 +73,16 @@ fun EmptyState(message: String, modifier: Modifier = Modifier, iconRes: Int? = n
             textAlign = TextAlign.Center,
         )
     }
+    }
 }
 
 /** Mensaje de error con botón opcional para reintentar. */
 @Composable
 fun ErrorState(message: String, modifier: Modifier = Modifier, onRetry: (() -> Unit)? = null) {
+    Surface(modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f)) {
     Column(
-        modifier = modifier
-            .fillMaxWidth()
+        modifier = Modifier.fillMaxWidth()
             .padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -91,8 +94,12 @@ fun ErrorState(message: String, modifier: Modifier = Modifier, onRetry: (() -> U
         )
         Text(text = message, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
         onRetry?.let {
-            Button(onClick = it) { Text(stringResource(R.string.action_retry)) }
+            Button(onClick = it) {
+                Icon(painterResource(R.drawable.ic_refresh), contentDescription = null, modifier = Modifier.size(20.dp))
+                Text(stringResource(R.string.action_retry), modifier = Modifier.padding(start = 8.dp))
+            }
         }
+    }
     }
 }
 

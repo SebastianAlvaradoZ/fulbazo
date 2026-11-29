@@ -397,6 +397,7 @@
     <string name="register_section_contact">Ubicación y contacto</string>
     <string name="register_section_account">Datos de acceso</string>
     <string name="map_filter_heading">Filtrar por losa</string>
+    <string name="map_clear_filter">Ver todas las losas</string>
     <string name="map_selected_marker">La losa seleccionada aparece en naranja en el mapa.</string>
     <string name="map_marker_selected">losa seleccionada</string>
 </resources>
