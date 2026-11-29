@@ -200,6 +200,7 @@ fun MatchDetailScreen(
                     stringResource(R.string.match_detail_not_found),
                     contentModifier,
                     iconRes = R.drawable.ic_matches,
+                    title = stringResource(R.string.state_unavailable_title),
                 )
                 ScreenPhase.CONTENT -> if (match != null) Box(contentModifier) {
                 Box(
@@ -254,7 +255,11 @@ fun MatchDetailScreen(
                     item {
                         SectionTitle(stringResource(R.string.match_detail_players, uiState.playersCount, match.slots))
                     }
-                    item { PlayersGrid(uiState.players, onOpenPlayer = actions.onOpenPlayer) }
+                    item {
+                        FulbazoCard(modifier = Modifier.fillMaxWidth()) {
+                            PlayersGrid(uiState.players, onOpenPlayer = actions.onOpenPlayer)
+                        }
+                    }
                 }
                 }
             }
@@ -266,16 +271,17 @@ fun MatchDetailScreen(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PlayersGrid(players: List<PlayerItem>, onOpenPlayer: (String) -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val tileWidth = maxWidth / 3
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(Spacing.sm)) {
+        val tileWidth = maxWidth / if (maxWidth < 320.dp) 2 else 3
         FlowRow(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
             players.forEach { item ->
                 Column(
                     modifier = Modifier
                         .width(tileWidth)
                         .clip(MaterialTheme.shapes.medium)
+                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
                         .clickable { onOpenPlayer(item.player.id) }
-                        .padding(vertical = Spacing.sm),
+                        .padding(horizontal = Spacing.xs, vertical = Spacing.md),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(Spacing.xs),
                 ) {

@@ -21,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -53,6 +54,21 @@ import com.vapsa.fulbazo.ui.components.ProfilePhotoSection
 import com.vapsa.fulbazo.ui.components.rememberPhotoPicker
 import com.vapsa.fulbazo.ui.theme.FulbazoTheme
 import java.time.LocalDate
+
+@Composable
+private fun RegisterSectionHeading(title: String, number: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.primaryContainer) {
+            Text(number, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+        }
+        Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+    }
+}
 
 /**
  * Punto de entrada con ViewModel: observa el estado y avisa cuando termina el registro.
@@ -161,6 +177,7 @@ fun RegisterScreen(
 
             AnimatedErrorBanner(message = uiState.authError?.message())
 
+            RegisterSectionHeading(stringResource(R.string.register_section_identity), "01")
             ProfilePhotoSection(
                 photoUri = uiState.photoUri,
                 enabled = enabled,
@@ -201,6 +218,7 @@ fun RegisterScreen(
                 enabled = enabled,
                 initialDisplayedDate = LocalDate.now().minusYears(18),
             )
+            RegisterSectionHeading(stringResource(R.string.register_section_contact), "02")
             DropdownField(
                 value = uiState.district,
                 options = ArequipaDistricts.all,
@@ -218,6 +236,7 @@ fun RegisterScreen(
                 enabled = enabled,
                 keyboardType = KeyboardType.Phone,
             )
+            RegisterSectionHeading(stringResource(R.string.register_section_account), "03")
             FormTextField(
                 value = uiState.email,
                 onValueChange = actions.onEmailChange,

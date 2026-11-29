@@ -16,11 +16,13 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,6 +35,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -53,11 +57,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -221,6 +227,7 @@ fun MapScreen(
                 CourtsGoogleMap(
                     courts = uiState.courts,
                     matchCountByCourt = uiState.matchCountByCourt,
+                    selectedCourtId = uiState.selectedCourtId,
                     showMyLocation = uiState.locationPermission == LocationPermission.GRANTED,
                     userLocation = uiState.userLocation,
                     onCourtClick = actions.onOpenCourt,
@@ -231,6 +238,7 @@ fun MapScreen(
                 CourtsGridFallback(
                     courts = uiState.courts,
                     matchCountByCourt = uiState.matchCountByCourt,
+                    selectedCourtId = uiState.selectedCourtId,
                     onCourtClick = actions.onOpenCourt,
                     modifier = mapModifier,
                 )
@@ -333,6 +341,11 @@ private fun NearbyMatchesList(
                         if (uiState.selectedCourtId == null) R.string.map_empty else R.string.map_filter_empty,
                     ),
                     iconRes = R.drawable.ic_matches,
+                    title = stringResource(
+                        if (uiState.selectedCourtId == null) R.string.map_no_matches_title else R.string.map_no_filtered_matches_title,
+                    ),
+                    actionLabel = uiState.selectedCourtId?.let { stringResource(R.string.map_clear_filter) },
+                    onAction = { actions.onFilterCourt(null) },
                 )
             }
             else -> items(uiState.matches, key = { it.matchId }) { item ->
@@ -355,43 +368,91 @@ private fun OfflineCourtsBanner(onRetry: () -> Unit) {
             modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                stringResource(R.string.map_courts_offline),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f),
-            )
+            Column(Modifier.weight(1f).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.map_saved_courts_title), style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.map_courts_offline), style = MaterialTheme.typography.bodyMedium)
+            }
             TextButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
         }
     }
 }
 
-/** Chips para filtrar los partidos por losa, con la cantidad de partidos de cada una. */
+/** Filtros y resumen contextual de la losa activa. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CourtFilter(uiState: MapUiState, actions: MapActions) {
-    Column {
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            item {
-                FilterChip(
-                    selected = uiState.selectedCourtId == null,
-                    onClick = { actions.onFilterCourt(null) },
-                    label = { Text(stringResource(R.string.map_filter_all)) },
-                )
+    val scheme = MaterialTheme.colorScheme
+    val selectedCourt = uiState.courts.firstOrNull { it.id == uiState.selectedCourtId }
+    val chipColors = FilterChipDefaults.filterChipColors(
+        selectedContainerColor = scheme.tertiaryContainer,
+        selectedLabelColor = scheme.onTertiaryContainer,
+        selectedLeadingIconColor = scheme.onTertiaryContainer,
+    )
+    Surface(shape = MaterialTheme.shapes.large, color = scheme.surfaceContainer) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.map_filter_heading), style = MaterialTheme.typography.titleMedium)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item {
+                    FilterChip(
+                        selected = uiState.selectedCourtId == null,
+                        colors = chipColors,
+                        onClick = { actions.onFilterCourt(null) },
+                        label = { Text(stringResource(R.string.map_filter_all)) },
+                    )
+                }
+                items(uiState.filterCourts, key = { it.id }) { court ->
+                    val selected = uiState.selectedCourtId == court.id
+                    FilterChip(
+                        selected = selected,
+                        colors = chipColors,
+                        onClick = { actions.onFilterCourt(court.id) },
+                        leadingIcon = if (selected) {
+                            { Icon(painterResource(R.drawable.ic_place), null, Modifier.size(18.dp)) }
+                        } else null,
+                        label = {
+                            Text(
+                                stringResource(R.string.map_filter_court, court.name, uiState.matchCountByCourt[court.id] ?: 0),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                    )
+                }
             }
-            items(uiState.filterCourts, key = { it.id }) { court ->
-                FilterChip(
-                    selected = uiState.selectedCourtId == court.id,
-                    onClick = { actions.onFilterCourt(court.id) },
-                    label = {
-                        Text(stringResource(R.string.map_filter_court, court.name, uiState.matchCountByCourt[court.id] ?: 0))
-                    },
-                )
-            }
-        }
-        // Con una losa elegida, se puede abrir su detalle.
-        AnimatedVisibility(visible = uiState.selectedCourtId != null) {
-            Row {
-                TextButton(onClick = { uiState.selectedCourtId?.let(actions.onOpenCourt) }) {
-                    Text(stringResource(R.string.map_view_court))
+            if (uiState.selectedCourtId != null) {
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = scheme.tertiaryContainer,
+                    contentColor = scheme.onTertiaryContainer,
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (selectedCourt != null) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(painterResource(R.drawable.ic_place), null, Modifier.size(24.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(selectedCourt.name, style = MaterialTheme.typography.titleMedium)
+                                    if (selectedCourt.district.isNotBlank()) {
+                                        Text(selectedCourt.district, style = MaterialTheme.typography.bodyMedium)
+                                    }
+                                }
+                            }
+                            val count = uiState.matchCountByCourt[selectedCourt.id] ?: 0
+                            Text(
+                                pluralStringResource(R.plurals.map_active_court_matches, count, count),
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                        }
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (selectedCourt != null) {
+                                OutlinedButton(onClick = { actions.onOpenCourt(selectedCourt.id) }) {
+                                    Text(stringResource(R.string.map_view_court))
+                                }
+                            }
+                            TextButton(onClick = { actions.onFilterCourt(null) }) {
+                                Text(stringResource(R.string.map_remove_filter))
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -409,6 +470,7 @@ private fun GeoPoint.toLatLng() = LatLng(latitude, longitude)
 private fun CourtsGoogleMap(
     courts: List<Court>,
     matchCountByCourt: Map<String, Int>,
+    selectedCourtId: String?,
     showMyLocation: Boolean,
     userLocation: GeoPoint?,
     onCourtClick: (String) -> Unit,
@@ -460,10 +522,11 @@ private fun CourtsGoogleMap(
                         title = court.name,
                         snippet = stringResource(R.string.map_marker_snippet, matchCount),
                         icon = BitmapDescriptorFactory.defaultMarker(
-                            if (matchCount > 0) BitmapDescriptorFactory.HUE_GREEN else BitmapDescriptorFactory.HUE_AZURE,
+                            if (court.id == selectedCourtId) BitmapDescriptorFactory.HUE_ORANGE
+                            else if (matchCount > 0) BitmapDescriptorFactory.HUE_GREEN else BitmapDescriptorFactory.HUE_AZURE,
                         ),
-                        alpha = if (matchCount > 0) 1f else 0.7f,
-                        zIndex = if (matchCount > 0) 1f else 0f,
+                        alpha = if (matchCount > 0 || court.id == selectedCourtId) 1f else 0.7f,
+                        zIndex = if (court.id == selectedCourtId) 2f else if (matchCount > 0) 1f else 0f,
                         onClick = {
                             onCourtClick(court.id)
                             true // Sin la ventanita del marcador: se abre la hoja.
@@ -499,6 +562,7 @@ private fun CourtsGoogleMap(
 private fun CourtsGridFallback(
     courts: List<Court>,
     matchCountByCourt: Map<String, Int>,
+    selectedCourtId: String?,
     onCourtClick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -535,6 +599,7 @@ private fun CourtsGridFallback(
                     CourtMarker(
                         court = court,
                         matchCount = matchCountByCourt[court.id] ?: 0,
+                        selected = court.id == selectedCourtId,
                         onClick = { onCourtClick(court.id) },
                         // El área táctil (48 dp) se centra en el punto de la losa.
                         modifier = Modifier.offset(x = cx - 24.dp, y = cy - 24.dp),
@@ -559,12 +624,14 @@ private fun CourtsGridFallback(
 private fun CourtMarker(
     court: Court,
     matchCount: Int,
+    selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val hasMatches = matchCount > 0
-    val dotSize by animateDpAsState(targetValue = if (hasMatches) 18.dp else 12.dp, label = "markerSize")
-    val description = stringResource(R.string.map_court_marker, court.name, matchCount)
+    val dotSize by animateDpAsState(targetValue = if (selected) 26.dp else if (hasMatches) 18.dp else 12.dp, label = "markerSize")
+    val description = stringResource(R.string.map_court_marker, court.name, matchCount) +
+        if (selected) ", " + stringResource(R.string.map_marker_selected) else ""
     Box(
         modifier = modifier
             .size(48.dp)
@@ -575,8 +642,12 @@ private fun CourtMarker(
         Surface(
             modifier = Modifier.size(dotSize),
             shape = CircleShape,
-            color = if (hasMatches) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-            border = if (hasMatches) null else BorderStroke(2.dp, MaterialTheme.colorScheme.outline),
+            color = if (selected) MaterialTheme.colorScheme.tertiary else if (hasMatches) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+            border = when {
+                selected -> BorderStroke(2.dp, MaterialTheme.colorScheme.onTertiary)
+                hasMatches -> null
+                else -> BorderStroke(2.dp, MaterialTheme.colorScheme.outline)
+            },
         ) {}
     }
 }
