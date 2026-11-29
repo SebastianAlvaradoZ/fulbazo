@@ -361,6 +361,7 @@ private fun RequestsList(uiState: FriendsUiState, actions: FriendsActions) {
 
 @Composable
 private fun GroupsList(uiState: FriendsUiState, actions: FriendsActions) {
+    val colors = MaterialTheme.colorScheme
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -368,33 +369,67 @@ private fun GroupsList(uiState: FriendsUiState, actions: FriendsActions) {
         item {
             Button(onClick = { actions.onOpenGroup(null) }, modifier = Modifier.fillMaxWidth()) {
                 Icon(painterResource(R.drawable.ic_add), null, Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.friends_new_group))
             }
         }
         if (uiState.groups.isEmpty()) {
-            item { EmptyState(stringResource(R.string.friends_groups_empty), iconRes = R.drawable.ic_group) }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    EmptyState(stringResource(R.string.friends_groups_empty), iconRes = R.drawable.ic_group)
+                    Row(
+                        modifier = Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(colors.primaryContainer)
+                            .padding(14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(painterResource(R.drawable.ic_group), null,
+                            modifier = Modifier.size(28.dp), tint = colors.onPrimaryContainer)
+                        Text(
+                            "Reúne a tus amigos en un grupo para invitarlos a partidos más fácilmente.",
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onPrimaryContainer,
+                        )
+                    }
+                }
+            }
         }
         items(uiState.groups, key = { it.id }) { group ->
             FulbazoCard(
-                Modifier
-                    .fillMaxWidth()
-                    .animateItem()
-                    .clickable { actions.onOpenGroup(group.id) },
+                Modifier.fillMaxWidth().animateItem()
+                    .clickable(role = Role.Button, onClick = { actions.onOpenGroup(group.id) }),
             ) {
-                Column(Modifier.padding(16.dp)) {
-                    Text(group.name, style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        stringResource(
-                            R.string.friends_group_members,
-                            group.memberNicknames.size,
-                            group.memberNicknames.joinToString(", "),
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        Modifier.size(48.dp).clip(RoundedCornerShape(14.dp))
+                            .background(colors.primaryContainer),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(painterResource(R.drawable.ic_group), null,
+                            modifier = Modifier.size(26.dp), tint = colors.onPrimaryContainer)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(group.name, style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            stringResource(R.string.friends_group_members,
+                                group.memberNicknames.size, group.memberNicknames.joinToString(", ")),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text("Editar grupo", style = MaterialTheme.typography.labelMedium,
+                            color = colors.primary, fontWeight = FontWeight.SemiBold)
+                    }
+                    Text("›", style = MaterialTheme.typography.headlineSmall, color = colors.primary)
                 }
             }
         }
