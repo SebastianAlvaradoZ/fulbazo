@@ -204,9 +204,10 @@ private fun StatsCard(title: String, content: @Composable () -> Unit) {
     FulbazoCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(text = title, style = MaterialTheme.typography.titleMedium)
+            Text(text = title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+            androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             content()
         }
     }
@@ -219,7 +220,7 @@ private fun OverallRow(label: String, value: Double, detail: String? = null) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column {
+        Column(Modifier.weight(1f).padding(end = Spacing.md)) {
             Text(text = label, style = MaterialTheme.typography.bodyLarge)
             detail?.let {
                 Text(
