@@ -142,7 +142,12 @@ fun AiSummaryCard(
 
 @Composable
 private fun CommentRow(comment: CommentItem, reported: Boolean, onReport: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+    androidx.compose.material3.Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+    Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.Top) {
         UserAvatar(photoUri = comment.authorPhotoUri, contentDescription = null, size = 36.dp, name = comment.authorNickname)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -161,6 +166,7 @@ private fun CommentRow(comment: CommentItem, reported: Boolean, onReport: () -> 
                 }
             }
         }
+    }
     }
 }
 
