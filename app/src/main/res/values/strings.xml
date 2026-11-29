@@ -36,6 +36,8 @@
     <string name="match_you_are_host">Eres el anfitrión</string>
     <string name="match_you_joined">Ya estás inscrito</string>
     <string name="match_spots_left">%1$d de %2$d cupos libres</string>
+    <string name="match_card_cancelled">Partido cancelado</string>
+    <string name="match_available">Inscripciones abiertas</string>
     <string name="match_full">Partido lleno</string>
     <string name="match_finished">Partido jugado</string>
     <string name="match_you_were_host">Fuiste el anfitrión</string>
