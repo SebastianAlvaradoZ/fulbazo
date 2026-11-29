@@ -64,7 +64,7 @@ import com.vapsa.fulbazo.ui.components.IconTag
 import com.vapsa.fulbazo.ui.components.LoadingState
 import com.vapsa.fulbazo.ui.components.PhaseCrossfade
 import com.vapsa.fulbazo.ui.components.ProfileHeader
-import com.vapsa.fulbazo.ui.components.ScoreRing
+import com.vapsa.fulbazo.ui.components.PlayerScorePanel
 import com.vapsa.fulbazo.ui.components.ScreenPhase
 import com.vapsa.fulbazo.ui.match.formatMatchDate
 import com.vapsa.fulbazo.ui.reviews.PlayerReviewsSection
@@ -175,7 +175,12 @@ fun PlayerProfileScreen(
                     contentModifier,
                     onRetry = actions.onRetry,
                 )
-                ScreenPhase.EMPTY -> EmptyState(stringResource(R.string.player_not_found), contentModifier)
+                ScreenPhase.EMPTY -> EmptyState(
+                    stringResource(R.string.player_not_found),
+                    contentModifier,
+                    iconRes = R.drawable.ic_profile,
+                    title = stringResource(R.string.state_unavailable_title),
+                )
                 ScreenPhase.CONTENT -> if (player != null) Column(
                     modifier = contentModifier.verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -324,8 +329,8 @@ private fun SelfCard(uiState: PlayerProfileUiState) {
             HelperText(stringResource(R.string.player_no_self))
             return@StatsCard
         }
-        OverallRow(stringResource(R.string.stats_overall_field), self.fieldOverall)
-        self.goalkeeperOverall?.let { OverallRow(stringResource(R.string.stats_overall_goalkeeper), it) }
+        PlayerScorePanel(stringResource(R.string.stats_overall_field), self.fieldOverall)
+        self.goalkeeperOverall?.let { PlayerScorePanel(stringResource(R.string.stats_overall_goalkeeper), it) }
     }
 }
 
@@ -355,23 +360,22 @@ private fun <S : Enum<S>> RatingsSection(
     ratings: CommunityRatings<S>,
     label: @Composable (S) -> String,
 ) {
-    OverallRow(title, ratings.overall, stringResource(R.string.profile_votes, ratings.votes))
-    // Dos habilidades por fila: la tarjeta queda más compacta y se compara mejor.
-    ratings.averages.entries.chunked(2).forEach { pair ->
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            pair.forEach { (skill, value) ->
-                Column(Modifier.weight(1f)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(label(skill), style = MaterialTheme.typography.bodySmall, maxLines = 1)
-                        Text(
-                            stringResource(R.string.skill_value_decimal, value),
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                    }
-                    AnimatedSkillBar(fraction = (value / SkillScale.MAX).toFloat())
-                }
+    PlayerScorePanel(title, ratings.overall, stringResource(R.string.profile_votes, ratings.votes))
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        ratings.averages.forEach { (skill, value) ->
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(label(skill), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Text(
+                    stringResource(R.string.skill_value_decimal, value),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                )
             }
-            if (pair.size == 1) Spacer(Modifier.weight(1f))
+            AnimatedSkillBar(fraction = (value / SkillScale.MAX).toFloat())
         }
     }
 }
@@ -380,26 +384,10 @@ private fun <S : Enum<S>> RatingsSection(
 private fun StatsCard(title: String, content: @Composable () -> Unit) {
     FulbazoCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(title, style = MaterialTheme.typography.titleLarge)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             content()
         }
-    }
-}
-
-@Composable
-private fun OverallRow(label: String, value: Double, detail: String? = null) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column {
-            Text(label, style = MaterialTheme.typography.bodyLarge)
-            detail?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        ScoreRing(value)
     }
 }
 

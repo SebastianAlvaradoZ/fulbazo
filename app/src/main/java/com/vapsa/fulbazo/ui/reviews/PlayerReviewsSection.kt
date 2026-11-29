@@ -2,6 +2,7 @@ package com.vapsa.fulbazo.ui.reviews
 
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,6 +17,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -142,22 +144,29 @@ fun AiSummaryCard(
 
 @Composable
 private fun CommentRow(comment: CommentItem, reported: Boolean, onReport: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-        UserAvatar(photoUri = comment.authorPhotoUri, contentDescription = null, size = 36.dp, name = comment.authorNickname)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                "${comment.authorNickname} · ${comment.createdAt.format(commentDateFormatter)}",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = scheme.surfaceContainerLowest,
+        border = BorderStroke(1.dp, scheme.outlineVariant),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                UserAvatar(photoUri = comment.authorPhotoUri, contentDescription = null, size = 36.dp, name = comment.authorNickname)
+                Column(Modifier.weight(1f)) {
+                    Text(comment.authorNickname, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(
+                        comment.createdAt.format(commentDateFormatter),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = scheme.onSurfaceVariant,
+                    )
+                }
+            }
             Text(comment.text, style = MaterialTheme.typography.bodyMedium)
             if (!comment.isMine) {
                 TextButton(onClick = onReport, enabled = !reported, contentPadding = PaddingValues(0.dp)) {
-                    Text(
-                        stringResource(if (reported) R.string.reviews_reported else R.string.reviews_report),
-                        style = MaterialTheme.typography.labelMedium,
-                    )
+                    Text(stringResource(if (reported) R.string.reviews_reported else R.string.reviews_report))
                 }
             }
         }

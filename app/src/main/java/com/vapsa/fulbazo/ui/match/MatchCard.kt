@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -81,7 +82,7 @@ fun MatchCard(
 ) {
     FulbazoCard(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(22.dp),
         onClick = onClick,
     ) {
         MatchCardContent(item, extraContent)
@@ -100,7 +101,7 @@ private fun MatchCardContent(item: MatchItem, extraContent: @Composable (() -> U
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 Text(
                     text = item.courtName,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleLarge,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -120,7 +121,6 @@ private fun MatchCardContent(item: MatchItem, extraContent: @Composable (() -> U
                     verticalArrangement = Arrangement.spacedBy(Spacing.xs),
                     modifier = Modifier.padding(top = Spacing.xs),
                 ) {
-                    InfoChip(R.drawable.ic_schedule, item.dateTime.format(timeFormatter))
                     InfoChip(R.drawable.ic_place, item.district)
                     item.distanceKm?.let { InfoChip(R.drawable.ic_map, formatDistance(it)) }
                     LevelChip(item.level)
@@ -147,7 +147,7 @@ private fun DateBlock(dateTime: LocalDateTime, finished: Boolean) {
     Surface(shape = MaterialTheme.shapes.medium, color = container, contentColor = content) {
         Column(
             modifier = Modifier
-                .width(56.dp)
+                .width(64.dp)
                 .padding(vertical = Spacing.sm),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -158,6 +158,8 @@ private fun DateBlock(dateTime: LocalDateTime, finished: Boolean) {
                 fontWeight = FontWeight.Bold,
             )
             Text(dateTime.format(monthFormatter).shortLabel(), style = MaterialTheme.typography.labelSmall)
+            HorizontalDivider(Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs), color = content.copy(alpha = 0.35f))
+            Text(dateTime.format(timeFormatter), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -176,7 +178,7 @@ private fun InfoChip(@DrawableRes iconRes: Int, text: String) {
             horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
         ) {
             Icon(painterResource(iconRes), contentDescription = null, modifier = Modifier.size(14.dp))
-            Text(text, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+            Text(text, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -208,35 +210,40 @@ private fun SpotsBar(item: MatchItem, spotsLeft: Int, finished: Boolean) {
         targetValue = if (item.slots == 0) 0f else taken.toFloat() / item.slots,
         label = "spotsProgress",
     )
-    val color = when {
-        finished -> MaterialTheme.colorScheme.onSurfaceVariant
-        item.spotsLeft == 0 -> MaterialTheme.colorScheme.error
-        else -> MaterialTheme.colorScheme.primary
+    val scheme = MaterialTheme.colorScheme
+    val cancelled = item.status == MatchStatus.CANCELLED
+    val full = item.status == MatchStatus.FULL || item.spotsLeft <= 0
+    val (container, content, status) = when {
+        finished -> Triple(scheme.surfaceVariant, scheme.onSurfaceVariant, R.string.match_finished)
+        cancelled -> Triple(scheme.surfaceVariant, scheme.onSurfaceVariant, R.string.match_card_cancelled)
+        full -> Triple(scheme.errorContainer, scheme.onErrorContainer, R.string.match_full)
+        else -> Triple(scheme.primaryContainer, scheme.onPrimaryContainer, R.string.match_available)
     }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(painterResource(R.drawable.ic_group), contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
-            Text(
-                text = when {
-                    finished -> stringResource(R.string.match_finished)
-                    item.spotsLeft == 0 -> stringResource(R.string.match_full)
-                    else -> stringResource(R.string.match_spots_left, spotsLeft, item.slots)
-                },
-                style = MaterialTheme.typography.labelLarge,
-                color = color,
-            )
-        }
-        if (!finished) {
-            LinearProgressIndicator(
-                progress = { progress },
-                color = color,
-                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                strokeCap = StrokeCap.Round,
-                drawStopIndicator = {},
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp),
-            )
+    Surface(shape = MaterialTheme.shapes.medium, color = container, contentColor = content) {
+        Column(
+            Modifier.fillMaxWidth().padding(Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                Icon(painterResource(R.drawable.ic_group), contentDescription = null, modifier = Modifier.size(20.dp))
+                Text(stringResource(status), style = MaterialTheme.typography.titleSmall)
+            }
+            if (!finished && !cancelled) {
+                if (!full) {
+                    Text(
+                        stringResource(R.string.match_spots_left, spotsLeft.coerceAtLeast(0), item.slots),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+                LinearProgressIndicator(
+                    progress = { progress },
+                    color = content,
+                    trackColor = content.copy(alpha = 0.22f),
+                    strokeCap = StrokeCap.Round,
+                    drawStopIndicator = {},
+                    modifier = Modifier.fillMaxWidth().height(6.dp),
+                )
+            }
         }
     }
 }

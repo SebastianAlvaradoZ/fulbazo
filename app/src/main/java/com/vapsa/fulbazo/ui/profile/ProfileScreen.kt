@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -42,7 +40,7 @@ import com.vapsa.fulbazo.domain.model.User
 import com.vapsa.fulbazo.ui.components.FulbazoCard
 import com.vapsa.fulbazo.ui.components.IconTag
 import com.vapsa.fulbazo.ui.components.ProfileHeader
-import com.vapsa.fulbazo.ui.components.ScoreRing
+import com.vapsa.fulbazo.ui.components.PlayerScorePanel
 import com.vapsa.fulbazo.ui.stats.labelRes
 import com.vapsa.fulbazo.ui.theme.FulbazoTheme
 import com.vapsa.fulbazo.ui.theme.Spacing
@@ -165,8 +163,8 @@ private fun SelfStatsCard(self: SelfAssessment?) {
                 stringResource(R.string.player_foot, stringResource(self.dominantFoot.labelRes).lowercase()),
             )
         }
-        OverallRow(stringResource(R.string.stats_overall_field), self.fieldOverall)
-        self.goalkeeperOverall?.let { OverallRow(stringResource(R.string.stats_overall_goalkeeper), it) }
+        PlayerScorePanel(stringResource(R.string.stats_overall_field), self.fieldOverall)
+        self.goalkeeperOverall?.let { PlayerScorePanel(stringResource(R.string.stats_overall_goalkeeper), it) }
     }
 }
 
@@ -183,14 +181,14 @@ private fun CommunityStatsCard(community: CommunityStats) {
             return@StatsCard
         }
         field?.let {
-            OverallRow(
+            PlayerScorePanel(
                 label = stringResource(R.string.stats_overall_field),
                 value = it.overall,
                 detail = stringResource(R.string.profile_votes, it.votes),
             )
         }
         goalkeeper?.let {
-            OverallRow(
+            PlayerScorePanel(
                 label = stringResource(R.string.stats_overall_goalkeeper),
                 value = it.overall,
                 detail = stringResource(R.string.profile_votes, it.votes),
@@ -204,32 +202,12 @@ private fun StatsCard(title: String, content: @Composable () -> Unit) {
     FulbazoCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(text = title, style = MaterialTheme.typography.titleMedium)
+            Text(text = title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+            androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             content()
         }
-    }
-}
-
-@Composable
-private fun OverallRow(label: String, value: Double, detail: String? = null) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column {
-            Text(text = label, style = MaterialTheme.typography.bodyLarge)
-            detail?.let {
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        ScoreRing(value)
     }
 }
 
