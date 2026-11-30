@@ -1,5 +1,11 @@
 package com.vapsa.fulbazo.ui.match.create
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -28,6 +34,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,7 +42,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -66,17 +79,16 @@ fun CreateMatchRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val context = LocalContext.current
-
+    val errorMessage = stringResource(R.string.create_match_failed)
     LaunchedEffect(uiState.createdMatchId) {
         if (uiState.createdMatchId != null) {
             viewModel.onResultHandled()
             onCreated()
         }
     }
-    LaunchedEffect(uiState.saveFailed) {
+    LaunchedEffect(uiState.saveFailed, errorMessage) {
         if (uiState.saveFailed) {
-            snackbarHostState.showSnackbar(context.getString(R.string.create_match_failed))
+            snackbarHostState.showSnackbar(errorMessage)
             viewModel.onResultHandled()
         }
     }
@@ -152,114 +164,131 @@ fun CreateMatchScreen(
                 .padding(innerPadding)
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                stringResource(R.string.create_match_host_note),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            CreateMatchBanner()
 
-            DropdownField(
-                selected = uiState.selectedCourt,
-                options = uiState.courts,
-                optionLabel = { "${it.name} · ${it.district}" },
-                onSelected = { actions.onCourtSelected(it.id) },
-                label = stringResource(R.string.create_match_court),
-                error = if (CreateMatchError.COURT_REQUIRED in errors) {
-                    stringResource(R.string.create_match_error_court)
-                } else {
-                    null
-                },
-                enabled = enabled,
-            )
-
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                DateField(
-                    value = uiState.date,
-                    onValueChange = actions.onDateChange,
-                    label = stringResource(R.string.create_match_date),
-                    error = when {
-                        CreateMatchError.DATE_REQUIRED in errors -> stringResource(R.string.create_match_error_date)
-                        CreateMatchError.DATE_IN_PAST in errors -> stringResource(R.string.create_match_error_past)
-                        else -> null
-                    },
-                    enabled = enabled,
-                    minDate = today,
-                    maxDate = today.plusDays(MAX_DAYS_AHEAD),
-                    initialDisplayedDate = today,
-                    modifier = Modifier.weight(1f),
-                )
-                TimeField(
-                    value = uiState.time,
-                    onValueChange = actions.onTimeChange,
-                    label = stringResource(R.string.create_match_time),
-                    error = if (CreateMatchError.TIME_REQUIRED in errors) {
-                        stringResource(R.string.create_match_error_time)
+            MatchFormSection("01", "Lugar y horario") {
+                DropdownField(
+                    selected = uiState.selectedCourt,
+                    options = uiState.courts,
+                    optionLabel = { "${it.name} · ${it.district}" },
+                    onSelected = { actions.onCourtSelected(it.id) },
+                    label = stringResource(R.string.create_match_court),
+                    error = if (CreateMatchError.COURT_REQUIRED in errors) {
+                        stringResource(R.string.create_match_error_court)
                     } else {
                         null
                     },
                     enabled = enabled,
-                    modifier = Modifier.weight(1f),
                 )
-            }
 
-            SectionTitle(stringResource(R.string.create_match_slots))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                FilledTonalIconButton(
-                    onClick = { actions.onSlotsChange(uiState.slots - 1) },
-                    enabled = enabled && uiState.canDecreaseSlots,
-                ) {
-                    Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.create_match_slots_less))
-                }
-                Text(
-                    text = stringResource(R.string.create_match_slots_value, uiState.slots),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
-                FilledTonalIconButton(
-                    onClick = { actions.onSlotsChange(uiState.slots + 1) },
-                    enabled = enabled && uiState.canIncreaseSlots,
-                ) {
-                    Icon(painterResource(R.drawable.ic_add), stringResource(R.string.create_match_slots_more))
-                }
-            }
-
-            SectionTitle(stringResource(R.string.create_match_level))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MatchLevel.entries.forEach { level ->
-                    FilterChip(
-                        selected = uiState.level == level,
-                        onClick = { actions.onLevelChange(level) },
-                        label = { Text(stringResource(level.labelRes)) },
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    DateField(
+                        value = uiState.date,
+                        onValueChange = actions.onDateChange,
+                        label = stringResource(R.string.create_match_date),
+                        error = when {
+                            CreateMatchError.DATE_REQUIRED in errors -> stringResource(R.string.create_match_error_date)
+                            CreateMatchError.DATE_IN_PAST in errors -> stringResource(R.string.create_match_error_past)
+                            else -> null
+                        },
                         enabled = enabled,
+                        minDate = today,
+                        maxDate = today.plusDays(MAX_DAYS_AHEAD),
+                        initialDisplayedDate = today,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TimeField(
+                        value = uiState.time,
+                        onValueChange = actions.onTimeChange,
+                        label = stringResource(R.string.create_match_time),
+                        error = if (CreateMatchError.TIME_REQUIRED in errors) {
+                            stringResource(R.string.create_match_error_time)
+                        } else {
+                            null
+                        },
+                        enabled = enabled,
+                        modifier = Modifier.weight(1f),
                     )
                 }
             }
 
-            OutlinedTextField(
-                value = uiState.description,
-                onValueChange = actions.onDescriptionChange,
-                label = { Text(stringResource(R.string.create_match_description)) },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = enabled,
-                minLines = 2,
-                maxLines = 4,
-                isError = CreateMatchError.DESCRIPTION_TOO_LONG in errors,
-                supportingText = {
-                    Text(
-                        stringResource(
-                            R.string.create_match_description_counter,
-                            uiState.description.trim().length,
-                            NewMatch.MAX_DESCRIPTION_LENGTH,
-                        ),
-                    )
-                },
-            )
+            MatchFormSection("02", "Configura tu equipo") {
+                SectionTitle(stringResource(R.string.create_match_slots))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    FilledTonalIconButton(
+                        onClick = { actions.onSlotsChange(uiState.slots - 1) },
+                        enabled = enabled && uiState.canDecreaseSlots,
+                    ) {
+                        Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.create_match_slots_less))
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            text = uiState.slots.toString(),
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text("Jugadores en total", style = MaterialTheme.typography.labelMedium)
+                    }
+                    FilledTonalIconButton(
+                        onClick = { actions.onSlotsChange(uiState.slots + 1) },
+                        enabled = enabled && uiState.canIncreaseSlots,
+                    ) {
+                        Icon(painterResource(R.drawable.ic_add), stringResource(R.string.create_match_slots_more))
+                    }
+                }
 
-            HorizontalDivider()
-            InviteSection(uiState = uiState, actions = actions, enabled = enabled)
+                SlotsPreview(uiState.slots)
+                HorizontalDivider()
+                SectionTitle(stringResource(R.string.create_match_level))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MatchLevel.entries.forEach { level ->
+                        FilterChip(
+                            selected = uiState.level == level,
+                            onClick = { actions.onLevelChange(level) },
+                            label = { Text(stringResource(level.labelRes)) },
+                            enabled = enabled,
+                        )
+                    }
+                }
+            }
+
+            MatchFormSection("03", "Detalles del encuentro") {
+                OutlinedTextField(
+                    value = uiState.description,
+                    onValueChange = actions.onDescriptionChange,
+                    label = { Text(stringResource(R.string.create_match_description)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = enabled,
+                    shape = RoundedCornerShape(14.dp),
+                    minLines = 2,
+                    maxLines = 4,
+                    isError = CreateMatchError.DESCRIPTION_TOO_LONG in errors,
+                    supportingText = {
+                        Text(
+                            stringResource(
+                                R.string.create_match_description_counter,
+                                uiState.description.trim().length,
+                                NewMatch.MAX_DESCRIPTION_LENGTH,
+                            ),
+                        )
+                    },
+                )
+            }
+
+            MatchFormSection("04", "Invita a tu comunidad") {
+                InviteSection(uiState = uiState, actions = actions, enabled = enabled)
+            }
 
             Spacer(Modifier.height(8.dp))
             Button(
@@ -276,7 +305,7 @@ fun CreateMatchScreen(
                         color = MaterialTheme.colorScheme.onPrimary,
                     )
                 } else {
-                    Text(stringResource(R.string.create_match_button))
+                    Text(stringResource(R.string.create_match_button), fontWeight = FontWeight.SemiBold)
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -287,7 +316,6 @@ fun CreateMatchScreen(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun InviteSection(uiState: CreateMatchUiState, actions: CreateMatchActions, enabled: Boolean) {
-    SectionTitle(stringResource(R.string.create_match_invite))
     if (uiState.friends.isEmpty()) {
         Text(
             stringResource(R.string.create_match_no_friends),
@@ -334,5 +362,100 @@ private fun InviteSection(uiState: CreateMatchUiState, actions: CreateMatchActio
 
 @Composable
 private fun SectionTitle(text: String) {
-    Text(text = text, style = MaterialTheme.typography.titleMedium)
+    Text(text = text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+}
+
+/** Encabezado deportivo; la cancha se dibuja sin imágenes externas. */
+@Composable
+private fun CreateMatchBanner() {
+    Box(
+        modifier = Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(Brush.horizontalGradient(listOf(Color(0xFF174B2A), Color(0xFF2E7D32)))),
+    ) {
+        Canvas(Modifier.matchParentSize()) {
+            val ink = Color.White.copy(alpha = 0.17f)
+            val x = size.width * 0.72f
+            val y = size.height * 0.12f
+            val w = size.width * 0.26f
+            val h = size.height * 0.76f
+            val stroke = 1.5.dp.toPx()
+            drawRect(ink, Offset(x, y), Size(w, h), style = Stroke(stroke))
+            drawLine(ink, Offset(x, y + h / 2), Offset(x + w, y + h / 2), stroke)
+            drawCircle(ink, radius = minOf(w, h) * 0.20f,
+                center = Offset(x + w / 2, y + h / 2), style = Stroke(stroke))
+            drawRect(ink, Offset(x + w * 0.25f, y), Size(w * 0.5f, h * 0.22f), style = Stroke(stroke))
+            drawRect(ink, Offset(x + w * 0.25f, y + h * 0.78f), Size(w * 0.5f, h * 0.22f), style = Stroke(stroke))
+        }
+        Column(Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("¡Arma tu próximo partido!", style = MaterialTheme.typography.titleLarge,
+                color = Color.White, fontWeight = FontWeight.Bold)
+            Text("Organiza tu equipo y sal a la cancha.",
+                style = MaterialTheme.typography.bodySmall, color = Color.White)
+            Text(stringResource(R.string.create_match_host_note),
+                modifier = Modifier.clip(RoundedCornerShape(8.dp))
+                    .background(Color.White.copy(alpha = 0.16f))
+                    .padding(horizontal = 9.dp, vertical = 5.dp),
+                style = MaterialTheme.typography.labelMedium, color = Color.White)
+        }
+    }
+}
+
+/** Contenedor visual para agrupar los campos sin cambiar su comportamiento. */
+@Composable
+private fun MatchFormSection(
+    number: String,
+    title: String,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.outlineVariant),
+        shadowElevation = 1.dp,
+    ) {
+        Column(Modifier.fillMaxWidth().padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp))
+                    .background(colors.primaryContainer), contentAlignment = Alignment.Center) {
+                    Text(number, color = colors.onPrimaryContainer,
+                        style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                }
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            }
+            content()
+        }
+    }
+}
+
+/** Representación de la capacidad, no de jugadores inscritos. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SlotsPreview(slots: Int) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+            .background(colors.primaryContainer.copy(alpha = 0.45f)).padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            repeat(slots) { index ->
+                Box(Modifier.size(20.dp).clip(RoundedCornerShape(6.dp))
+                    .background(if (index == 0) colors.primary else colors.surface),
+                    contentAlignment = Alignment.Center) {
+                    Icon(painterResource(R.drawable.ic_group), contentDescription = null,
+                        modifier = Modifier.size(13.dp),
+                        tint = if (index == 0) colors.onPrimary else colors.primary)
+                }
+            }
+        }
+        Text("1 anfitrión + ${slots - 1} cupos disponibles",
+            style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+    }
 }
