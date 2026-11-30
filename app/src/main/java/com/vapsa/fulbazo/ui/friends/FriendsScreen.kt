@@ -321,37 +321,138 @@ private fun FriendsList(uiState: FriendsUiState, actions: FriendsActions, onSear
 
 @Composable
 private fun RequestsList(uiState: FriendsUiState, actions: FriendsActions) {
-    if (uiState.incomingRequests.isEmpty()) {
-        EmptyState(stringResource(R.string.friends_requests_empty))
-        return
-    }
+    val colors = MaterialTheme.colorScheme
+    val count = uiState.incomingRequests.size
     LazyColumn(
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        items(uiState.incomingRequests, key = { it.requestId }) { request ->
-            val busy = request.requestId in uiState.busyIds
-            FulbazoCard(
-                Modifier
-                    .fillMaxWidth()
-                    .animateItem(),
+        item {
+            // El resumen se actualiza con las solicitudes reales del usuario.
+            Box(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                    .background(colors.primaryContainer.copy(alpha = .65f)),
             ) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PlayerRow(
-                        request.player,
-                        subtitle = stringResource(R.string.friends_wants_to_be_friend),
-                        modifier = Modifier.clickable { actions.onOpenPlayer(request.player.id) },
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
+                Canvas(Modifier.matchParentSize()) {
+                    val ink = colors.onPrimaryContainer.copy(alpha = .10f)
+                    val radius = size.height * .58f
+                    val center = Offset(size.width - radius * .42f, size.height * .92f)
+                    drawCircle(ink, radius, center, style = Stroke(2.dp.toPx()))
+                    drawCircle(ink, radius * .35f, center, style = Stroke(2.dp.toPx()))
+                    for (i in 0 until 5) {
+                        val angle = i * 2.0 * Math.PI / 5.0
+                        val dx = kotlin.math.cos(angle).toFloat()
+                        val dy = kotlin.math.sin(angle).toFloat()
+                        drawLine(ink, Offset(center.x + dx * radius * .35f, center.y + dy * radius * .35f),
+                            Offset(center.x + dx * radius, center.y + dy * radius), 2.dp.toPx())
+                    }
+                }
+                Row(
+                    Modifier.fillMaxWidth().padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        Modifier.size(44.dp).clip(RoundedCornerShape(14.dp))
+                            .background(colors.primaryContainer),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        OutlinedButton(onClick = { actions.onRespond(request.requestId, false) }, enabled = !busy) {
-                            Text(stringResource(R.string.action_decline))
+                        Icon(painterResource(R.drawable.ic_person_add), null,
+                            Modifier.size(24.dp), tint = colors.onPrimaryContainer)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            when (count) {
+                                0 -> "Estás al día"
+                                1 -> "Tienes 1 solicitud pendiente"
+                                else -> "Tienes $count solicitudes pendientes"
+                            },
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.onPrimaryContainer,
+                        )
+                        Text(
+                            if (count == 0) "Las nuevas solicitudes aparecerán aquí."
+                            else "Revisa sus perfiles y decide a quién agregar.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onPrimaryContainer,
+                        )
+                    }
+                }
+            }
+        }
+        if (count == 0) {
+            item { EmptyState(stringResource(R.string.friends_requests_empty), iconRes = R.drawable.ic_group) }
+        }
+        items(uiState.incomingRequests, key = { it.requestId }) { request ->
+            val player = request.player
+            val busy = request.requestId in uiState.busyIds
+            FulbazoCard(Modifier.fillMaxWidth().animateItem()) {
+                Column(
+                    Modifier.fillMaxWidth().padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        UserAvatar(photoUri = player.photoUri, contentDescription = null,
+                            size = 60.dp, name = player.fullName)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(player.nickname, style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(player.fullName, style = MaterialTheme.typography.bodyMedium,
+                                color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            val district = player.district.orEmpty()
+                            if (district.isNotBlank()) {
+                                Text(district,
+                                    modifier = Modifier.clip(RoundedCornerShape(50))
+                                        .background(colors.surfaceVariant)
+                                        .padding(horizontal = 9.dp, vertical = 4.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.onSurfaceVariant,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
                         }
-                        Button(onClick = { actions.onRespond(request.requestId, true) }, enabled = !busy) {
-                            Text(stringResource(R.string.action_accept))
+                    }
+                    // Las tres acciones conservan los callbacks originales del ViewModel.
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Button(
+                            onClick = { actions.onRespond(request.requestId, true) },
+                            enabled = !busy,
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                        ) {
+                            Text(stringResource(R.string.action_accept),
+                                style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
                         }
+                        OutlinedButton(
+                            onClick = { actions.onOpenPlayer(player.id) },
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                        ) {
+                            Text("Ver perfil", style = MaterialTheme.typography.labelMedium,
+                                textAlign = TextAlign.Center)
+                        }
+                        TextButton(
+                            onClick = { actions.onRespond(request.requestId, false) },
+                            enabled = !busy,
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                        ) {
+                            Text(stringResource(R.string.action_decline),
+                                style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+                        }
+                    }
+                    if (busy) {
+                        Text("Procesando solicitud…", modifier = Modifier.fillMaxWidth(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
                     }
                 }
             }
@@ -454,13 +555,33 @@ private fun PlayerLazyList(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Row(
-                        modifier = Modifier.weight(1f).clickable { onOpenPlayer(player.id) },
+                        modifier = Modifier.weight(1f).clickable(
+                            onClickLabel = "Ver perfil de ${player.nickname}",
+                            role = Role.Button,
+                            onClick = { onOpenPlayer(player.id) },
+                        ),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         PlayerRow(player, subtitle = "${player.fullName} · ${player.district}",
                             modifier = Modifier.weight(1f))
-                        Text("›", style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(6.dp))
+                        val profileColor = MaterialTheme.colorScheme.primary
+                        Box(
+                            modifier = Modifier.size(32.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(MaterialTheme.colorScheme.primaryContainer),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            // Icono de perfil dibujado sin recursos ni dependencias adicionales.
+                            Canvas(Modifier.size(21.dp)) {
+                                drawCircle(profileColor, radius = size.width * .18f,
+                                    center = Offset(size.width * .5f, size.height * .27f))
+                                drawArc(profileColor, startAngle = 180f, sweepAngle = 180f,
+                                    useCenter = true,
+                                    topLeft = Offset(size.width * .08f, size.height * .48f),
+                                    size = Size(size.width * .84f, size.height * .78f))
+                            }
+                        }
                     }
                     action(player)
                 }
