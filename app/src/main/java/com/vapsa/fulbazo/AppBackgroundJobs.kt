@@ -8,6 +8,7 @@ import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
+import com.vapsa.fulbazo.notifications.MatchReminderScheduler
 
 /**
  * Trabajos que viven mientras la app está abierta, sin depender de una pantalla.
@@ -21,6 +22,7 @@ class AppBackgroundJobs @Inject constructor(
     @ApplicationScope private val applicationScope: CoroutineScope,
     private val invitationNotifier: InvitationNotifier,
     private val nextMatchUpdater: NextMatchUpdater,
+    private val matchReminderScheduler: MatchReminderScheduler,
 ) {
     private val started = AtomicBoolean(false)
 
@@ -29,5 +31,6 @@ class AppBackgroundJobs @Inject constructor(
         if (!started.compareAndSet(false, true)) return
         applicationScope.launch { invitationNotifier.run() }
         applicationScope.launch { nextMatchUpdater.run() }
+        matchReminderScheduler.start()
     }
 }

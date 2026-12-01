@@ -105,9 +105,13 @@ class PlayerProfileViewModel(
     private val social = combine(
         myId?.let { friendRepository.observeFriendIds(it) } ?: flowOf(emptySet()),
         myId?.let { friendRepository.observePendingRequests(it) } ?: flowOf(emptyList()),
-        invitationRepository.observeReceived(playerId),
-    ) { friendIds, requests, invitationsToPlayer ->
-        Triple(friendIds, requests, invitationsToPlayer)
+        myId?.let { invitationRepository.observeSent(it) } ?: flowOf(emptyList()),
+    ) { friendIds, requests, sentInvitations ->
+        Triple(
+            friendIds,
+            requests,
+            sentInvitations.filter { it.toUserId == playerId }
+        )
     }
 
     private val content = reloadTrigger.flatMapLatest {

@@ -34,6 +34,16 @@ class FirestoreInvitationRepository @Inject constructor(
             snapshot.documents.mapNotNull { it.toInvitation() }.sortedByDescending { it.createdAt }
         }
 
+    /** Consulta las invitaciones enviadas por el usuario. */
+    override fun observeSent(userId: String): Flow<List<MatchInvitation>> =
+        invitations.whereEqualTo("deId", userId)
+            .snapshotFlow().map { snapshot ->
+                snapshot.documents
+                    .mapNotNull { it.toInvitation() }
+                    .sortedByDescending { it.createdAt }
+            }
+
+
     override suspend fun sendInvitations(
         matchId: String,
         fromUserId: String,
