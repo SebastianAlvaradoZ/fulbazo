@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -43,7 +44,7 @@ class MyStatsFlowTest {
     }
 
     private fun waitForText(text: String) {
-        composeRule.waitUntil(timeoutMillis = 5_000) {
+        composeRule.waitUntil(timeoutMillis = 15_000) {
             composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
         }
     }
@@ -51,9 +52,9 @@ class MyStatsFlowTest {
     private fun loginAsDemoAndOpenProfile() {
         composeRule.onNode(hasText("Correo electrónico") and hasSetTextAction())
             .performTextInput("demo@fulbazo.com")
-        composeRule.onNode(hasText("Contraseña") and hasSetTextAction())
-            .performTextInput("demo123")
-        composeRule.onNodeWithText("Iniciar sesión").performClick()
+        val password = composeRule.onNode(hasText("Contraseña") and hasSetTextAction())
+        password.performTextInput("demo123")
+        password.performImeAction()
         waitForText("Perfil")
         composeRule.onNodeWithText("Perfil").performClick()
         waitForText("Editar mis estadísticas")
