@@ -2,6 +2,7 @@ package com.vapsa.fulbazo.data.repository
 
 import android.util.Log
 import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
@@ -18,6 +19,8 @@ import com.vapsa.fulbazo.domain.model.AuthResult
 import com.vapsa.fulbazo.domain.model.NewUser
 import com.vapsa.fulbazo.domain.model.ProfileUpdate
 import com.vapsa.fulbazo.domain.model.User
+import com.vapsa.fulbazo.data.remote.FirestoreWriter
+import com.vapsa.fulbazo.domain.repository.AccountDeletionResult
 import com.vapsa.fulbazo.domain.repository.AuthRepository
 import com.vapsa.fulbazo.domain.repository.ConnectivityMonitor
 import kotlinx.coroutines.CancellationException
@@ -46,6 +49,7 @@ class FirebaseAuthRepository @Inject constructor(
     private val firestore: FirebaseFirestore,
     private val photoEncoder: ProfilePhotoEncoder,
     private val connectivity: ConnectivityMonitor,
+    private val writer: FirestoreWriter,
 ) : AuthRepository {
 
     private val users get() = firestore.collection(USERS)
@@ -70,7 +74,13 @@ class FirebaseAuthRepository @Inject constructor(
         val uid = auth.currentUser?.uid ?: return null
         val user = try {
             if (connectivity.isOnline.value) {
-                withTimeoutOrNull(RESTORE_TIMEOUT_MILLIS) { loadUser(uid) } ?: loadCachedUser(uid)
+                withTimeoutOrNull(RESTORE_TIMEOUT_MILLIS) {
+                    if (deletionStatus(uid) in setOf("PENDING", "CLEANING", "DONE")) {
+                        logout()
+                        return@withTimeoutOrNull null
+                    }
+                    loadUser(uid)
+                } ?: if (auth.currentUser?.uid == uid) loadCachedUser(uid) else null
             } else {
                 loadCachedUser(uid)
             }
@@ -98,6 +108,10 @@ class FirebaseAuthRepository @Inject constructor(
 
     override suspend fun login(email: String, password: String): AuthResult = runCatchingAuth(isRegister = false) {
         val uid = requireNotNull(auth.signInWithEmailAndPassword(email.trim(), password).await().user).uid
+        if (deletionStatus(uid) in setOf("PENDING", "CLEANING", "DONE")) {
+            logout()
+            return AuthResult.Failure(AuthError.ACCOUNT_DELETION_PENDING)
+        }
         val user = loadUser(uid)
             // Cuenta sin perfil (p. ej. si el registro se cortó a la mitad).
             ?: return AuthResult.Failure(AuthError.UNKNOWN).also { auth.signOut() }
@@ -175,6 +189,60 @@ class FirebaseAuthRepository @Inject constructor(
         if (!saved) return AuthResult.Failure(AuthError.NICKNAME_ALREADY_IN_USE)
         _currentUser.value = updated
         AuthResult.Success(updated)
+    }
+
+    override suspend fun requestPasswordReset(email: String): Result<Unit> = writer.write(TAG) {
+        try {
+            auth.sendPasswordResetEmail(email).await()
+        } catch (_: FirebaseAuthInvalidUserException) {
+            // La respuesta no debe revelar si el correo está registrado.
+        }
+    }
+
+    private suspend fun deletionStatus(uid: String): String? = try {
+        firestore.collection("solicitudesBorrado").document(uid).get(Source.SERVER).await().getString("estado")
+    } catch (error: FirebaseFirestoreException) {
+        // Una versión anterior de las reglas puede no exponer la colección.
+        // El acceso al perfil se sigue comprobando con sus propias reglas.
+        if (error.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) null else throw error
+    }
+
+    override suspend fun isAccountDeletionAvailable(): Boolean =
+        writer.write(TAG) {
+            val service = firestore.collection("configuracion").document("eliminarCuenta").get(Source.SERVER).await()
+            service.getBoolean("habilitado") == true && service.getString("politica") == "solo-sin-historial-v1"
+        }.getOrDefault(false)
+
+    override suspend fun requestAccountDeletion(password: String): AccountDeletionResult {
+        val account = auth.currentUser ?: return AccountDeletionResult.FAILED
+        val email = account.email ?: return AccountDeletionResult.FAILED
+        val request = firestore.collection("solicitudesBorrado").document(account.uid)
+        val result = writer.write(TAG) {
+            when (deletionStatus(account.uid)) {
+                "BLOCKED_HISTORY" -> return@write AccountDeletionResult.BLOCKED_HISTORY
+                "BLOCKED_POLICY" -> return@write AccountDeletionResult.UNAVAILABLE
+                "PENDING", "CLEANING", "DONE" -> return@write AccountDeletionResult.REQUESTED
+            }
+            if (!isAccountDeletionAvailable()) {
+                return@write AccountDeletionResult.UNAVAILABLE
+            }
+            account.reauthenticate(EmailAuthProvider.getCredential(email, password)).await()
+            account.getIdToken(true).await()
+            firestore.runTransaction<Unit> { tx ->
+                if (!tx.get(request).exists()) {
+                    tx.set(request, mapOf("estado" to "PENDING", "creadaEn" to FieldValue.serverTimestamp()))
+                }
+            }.await()
+            AccountDeletionResult.REQUESTED
+        }
+        return result.getOrElse { error ->
+            when (error) {
+                is FirebaseAuthInvalidCredentialsException -> AccountDeletionResult.INVALID_PASSWORD
+                is FirebaseNetworkException, is com.vapsa.fulbazo.domain.repository.NoConnectionException ->
+                    AccountDeletionResult.NETWORK
+                else -> AccountDeletionResult.FAILED
+            }
+        }
     }
 
     override suspend fun logout() {

@@ -67,14 +67,22 @@ class GeminiAiRepository @Inject constructor(
         comments: List<PlayerComment>,
         community: CommunityStats,
     ): Result<String> = callGemini {
-        val text = summaryModel.generateContent(AiPrompts.summaryPrompt(nickname, comments, community)).text
+        val text = summaryModel.generateContent(AiPrompts.summaryPrompt("Jugador", comments, community)).text
         requireNotNull(text?.trim()?.takeIf { it.isNotEmpty() }) { "Gemini no devolvió texto" }
     }
 
     override suspend fun buildTeams(players: List<TeamPlayer>): Result<TeamSplit> = callGemini {
-        val json = teamsModel.generateContent(AiPrompts.teamsPrompt(players)).text
+        val aliases = players.mapIndexed { index, player ->
+            player.copy(id = "p${index + 1}", nickname = "Jugador ${index + 1}")
+        }
+        val originalIds = aliases.zip(players).associate { (alias, player) -> alias.id to player.id }
+        val json = teamsModel.generateContent(AiPrompts.teamsPrompt(aliases)).text
             ?: error("Gemini no devolvió equipos")
-        TeamSplitParser.parse(json, players).getOrThrow()
+        val split = TeamSplitParser.parse(json, aliases).getOrThrow()
+        split.copy(
+            teamA = split.teamA.map(originalIds::getValue),
+            teamB = split.teamB.map(originalIds::getValue),
+        )
     }
 
     /**

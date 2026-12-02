@@ -109,6 +109,11 @@ class FakeAuthRepository(
         return AuthResult.Success(updated)
     }
 
+    override suspend fun requestPasswordReset(email: String): Result<Unit> = Result.success(Unit)
+
+    override suspend fun requestAccountDeletion(password: String) =
+        com.vapsa.fulbazo.domain.repository.AccountDeletionResult.UNAVAILABLE
+
     override suspend fun logout() {
         _currentUser.value = null
     }

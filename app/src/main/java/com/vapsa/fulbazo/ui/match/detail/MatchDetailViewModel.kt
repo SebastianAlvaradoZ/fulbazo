@@ -1,5 +1,9 @@
 package com.vapsa.fulbazo.ui.match.detail
 
+import com.vapsa.fulbazo.domain.repository.MatchFullException
+import com.vapsa.fulbazo.domain.repository.MatchClosedException
+import com.vapsa.fulbazo.domain.repository.NoConnectionException
+import com.vapsa.fulbazo.domain.repository.ParticipationPermissionException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vapsa.fulbazo.domain.model.JoinRequestStatus
@@ -80,15 +84,18 @@ class MatchDetailViewModel(
             myRequest?.status == JoinRequestStatus.REJECTED -> ViewerRole.REQUEST_REJECTED
             else -> ViewerRole.NONE
         }
+        val finished = match.isFinishedAt(now())
+        val visibleMatch = if (finished) match.copy(status = MatchStatus.FINISHED) else match
         MatchDetailUiState(
             isLoading = false,
-            match = match.toItem(courts.associateBy { it.id }, players, userId),
+            match = visibleMatch.toItem(courts.associateBy { it.id }, players, userId),
             // El anfitrión siempre aparece primero.
             players = match.playerIds
                 .sortedByDescending { it == match.hostId }
                 .mapNotNull { id -> players[id]?.let { PlayerItem(it, isHost = id == match.hostId) } },
             role = role,
-            isFinished = match.status == MatchStatus.FINISHED || !match.dateTime.isAfter(now()),
+            isFinished = finished,
+            isOpenForActions = match.canJoin(now()),
             myPendingRequestId = myRequest?.takeIf { it.status == JoinRequestStatus.PENDING }?.id,
             pendingRequests = if (role == ViewerRole.HOST) {
                 requests
@@ -118,6 +125,24 @@ class MatchDetailViewModel(
             initialValue = MatchDetailUiState(),
         )
 
+    fun cancelMatch() {
+        val hostId = userId ?: return
+        if (uiState.value.role != ViewerRole.HOST || !uiState.value.isOpenForActions) return
+        runOwnAction(MatchDetailMessage.MATCH_CANCELLED) { matchRepository.cancelMatch(matchId, hostId) }
+    }
+
+    fun rescheduleMatch(dateTime: LocalDateTime) {
+        val hostId = userId ?: return
+        if (uiState.value.role != ViewerRole.HOST || !uiState.value.isOpenForActions) return
+        runOwnAction(MatchDetailMessage.MATCH_RESCHEDULED) { matchRepository.rescheduleMatch(matchId, hostId, dateTime) }
+    }
+
+    fun editDescription(description: String) {
+        val hostId = userId ?: return
+        if (uiState.value.role != ViewerRole.HOST || !uiState.value.isOpenForActions) return
+        runOwnAction(MatchDetailMessage.MATCH_UPDATED) { matchRepository.updateDescription(matchId, hostId, description) }
+    }
+
     fun requestToJoin() = runOwnAction(MatchDetailMessage.REQUEST_SENT) {
         joinRequestRepository.sendRequest(matchId, requireNotNull(userId))
     }
@@ -134,21 +159,19 @@ class MatchDetailViewModel(
     /** Solo el anfitrión: al aceptar, el jugador entra si todavía hay cupo. */
     fun respondToRequest(requestId: String, accept: Boolean) {
         val state = uiState.value
-        if (state.role != ViewerRole.HOST || requestId in busyRequestIds.value) return
-        val playerId = state.pendingRequests.firstOrNull { it.requestId == requestId }?.player?.id ?: return
+        if (state.role != ViewerRole.HOST || !state.isOpenForActions || requestId in busyRequestIds.value) return
+        if (state.pendingRequests.none { it.requestId == requestId }) return
 
         busyRequestIds.update { it + requestId }
         viewModelScope.launch {
-            if (accept) {
-                val joined = matchRepository.joinMatch(matchId, playerId)
-                if (joined.isFailure) {
-                    error.value = MatchDetailError.MATCH_FULL
-                    busyRequestIds.update { it - requestId }
-                    return@launch
-                }
-            }
-            if (joinRequestRepository.respond(requestId, accept).isFailure) {
-                error.value = MatchDetailError.FAILED
+            val result = joinRequestRepository.respond(requestId, accept)
+            error.value = when (result.exceptionOrNull()) {
+                null -> null
+                is MatchFullException -> MatchDetailError.MATCH_FULL
+                is MatchClosedException -> MatchDetailError.CLOSED
+                is NoConnectionException -> MatchDetailError.NETWORK
+                is ParticipationPermissionException -> MatchDetailError.PERMISSION
+                else -> MatchDetailError.FAILED
             }
             busyRequestIds.update { it - requestId }
         }

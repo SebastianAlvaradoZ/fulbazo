@@ -105,13 +105,9 @@ class PlayerProfileViewModel(
     private val social = combine(
         myId?.let { friendRepository.observeFriendIds(it) } ?: flowOf(emptySet()),
         myId?.let { friendRepository.observePendingRequests(it) } ?: flowOf(emptyList()),
-        myId?.let { invitationRepository.observeSent(it) } ?: flowOf(emptyList()),
+        myId?.let(invitationRepository::observeSent) ?: flowOf(emptyList()),
     ) { friendIds, requests, sentInvitations ->
-        Triple(
-            friendIds,
-            requests,
-            sentInvitations.filter { it.toUserId == playerId }
-        )
+        Triple(friendIds, requests, sentInvitations)
     }
 
     private val content = reloadTrigger.flatMapLatest {
@@ -121,7 +117,7 @@ class PlayerProfileViewModel(
             matchRepository.observeMatches(),
             courtRepository.observeCourts(),
             social,
-        ) { players, stats, matches, courts, (friendIds, requests, invitationsToPlayer) ->
+        ) { players, stats, matches, courts, (friendIds, requests, sentInvitations) ->
             val player = players[playerId]
                 ?: return@combine PlayerProfileUiState(isLoading = false, notFound = true)
             val incoming = requests.firstOrNull { it.fromUserId == playerId && it.toUserId == myId }
@@ -131,7 +127,7 @@ class PlayerProfileViewModel(
                 incoming != null -> PlayerRelation.REQUEST_RECEIVED
                 else -> PlayerRelation.NONE
             }
-            val alreadyInvitedTo = invitationsToPlayer.filter { it.fromUserId == myId }.map { it.matchId }.toSet()
+            val alreadyInvitedTo = sentInvitations.filter { it.toUserId == playerId }.map { it.matchId }.toSet()
             val courtsById = courts.associateBy { it.id }
 
             PlayerProfileUiState(
@@ -142,7 +138,7 @@ class PlayerProfileViewModel(
                 community = stats.community,
                 relation = relation,
                 incomingRequestId = incoming?.id,
-                matchesTogether = matches.count { myId != null && myId in it.playerIds && playerId in it.playerIds },
+                matchesTogether = matches.count { myId != null && myId in it.playerIds && playerId in it.playerIds && it.isFinishedAt(now()) },
                 invitableMatches = matches
                     .filter {
                         it.hostId == myId &&

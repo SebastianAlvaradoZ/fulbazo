@@ -1,0 +1,187 @@
+import { after, before, beforeEach, test } from 'node:test';
+import {
+  assertFails, assertSucceeds, initializeTestEnvironment,
+} from '@firebase/rules-unit-testing';
+import {
+  Timestamp, collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where, writeBatch,
+} from 'firebase/firestore';
+
+let environment;
+const projectId = 'demo-fulbazo';
+const time = (minutes) => Timestamp.fromMillis(Date.now() + minutes * 60_000);
+const signedIn = (uid, authTime = Math.floor(Date.now() / 1000)) =>
+  environment.authenticatedContext(uid, { auth_time: authTime }).firestore();
+
+before(async () => {
+  environment = await initializeTestEnvironment({ projectId });
+});
+beforeEach(async () => {
+  await environment.clearFirestore();
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'partidos/m1'), {
+      anfitrionId: 'host', jugadores: ['host'], cupos: 2, estado: 'OPEN', fechaHora: time(60),
+    });
+    batch.set(doc(db, 'invitaciones/m1_ana'), {
+      deId: 'host', paraId: 'ana', partidoId: 'm1', estado: 'PENDING',
+    });
+    batch.set(doc(db, 'invitaciones/m1_luis'), {
+      deId: 'host', paraId: 'luis', partidoId: 'm1', estado: 'DECLINED',
+    });
+    batch.set(doc(db, 'solicitudes/m1_ana'), {
+      anfitrionId: 'host', usuarioId: 'ana', partidoId: 'm1', estado: 'PENDING',
+    });
+    batch.set(doc(db, 'usuarios/ana/privado/datos'), { email: 'ana@example.invalid' });
+    batch.set(doc(db, 'partidos/m2'), {
+      anfitrionId: 'host', jugadores: ['host', 'ana'], cupos: 2, estado: 'FULL', fechaHora: time(-30),
+    });
+    batch.set(doc(db, 'partidos/m3'), {
+      anfitrionId: 'host', jugadores: ['host', 'ana'], cupos: 2, estado: 'FULL', fechaHora: time(-95),
+    });
+    await batch.commit();
+  });
+});
+after(async () => { await environment?.cleanup(); });
+
+test('una invitación pendiente se acepta junto con el último cupo', async () => {
+  const db = signedIn('ana');
+  const match = doc(db, 'partidos/m1');
+  const invitation = doc(db, 'invitaciones/m1_ana');
+  await assertFails(updateDoc(invitation, { estado: 'ACCEPTED' }));
+  await assertFails(updateDoc(match, { jugadores: ['host', 'ana'], estado: 'FULL' }));
+  const batch = writeBatch(db);
+  batch.update(match, { jugadores: ['host', 'ana'], estado: 'FULL' });
+  batch.update(invitation, { estado: 'ACCEPTED' });
+  await assertSucceeds(batch.commit());
+});
+
+test('una invitación rechazada queda cerrada', async () => {
+  const db = signedIn('luis');
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'partidos/m1'), { jugadores: ['host', 'luis'], estado: 'FULL' });
+  batch.update(doc(db, 'invitaciones/m1_luis'), { estado: 'ACCEPTED' });
+  await assertFails(batch.commit());
+});
+
+test('el anfitrión acepta una solicitud con una sola operación', async () => {
+  const db = signedIn('host');
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'partidos/m1'), { jugadores: ['host', 'ana'], estado: 'FULL' });
+  batch.update(doc(db, 'solicitudes/m1_ana'), { estado: 'ACCEPTED' });
+  await assertSucceeds(batch.commit());
+});
+
+test('solo el anfitrión cancela y los pendientes ya no ocupan cupos', async () => {
+  const db = signedIn('ana');
+  await assertFails(updateDoc(doc(db, 'partidos/m1'), { estado: 'CANCELLED' }));
+  await assertSucceeds(updateDoc(doc(signedIn('host'), 'partidos/m1'), { estado: 'CANCELLED' }));
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'partidos/m1'), { jugadores: ['host', 'ana'], estado: 'FULL' });
+  batch.update(doc(db, 'invitaciones/m1_ana'), { estado: 'ACCEPTED' });
+  await assertFails(batch.commit());
+});
+
+test('las puntuaciones requieren partido terminado y valores válidos', async () => {
+  const db = signedIn('host');
+  const fields = {
+    SPEED: 3, TECHNIQUE: 3, PASSING: 3, SHOOTING: 3, DEFENDING: 3, STAMINA: 3, TEAMWORK: 3,
+  };
+  const rate = (match, skills) => setDoc(doc(db, `calificaciones/${match}_host_ana`), {
+    partidoId: match, evaluadorId: 'host', evaluadoId: 'ana', rol: 'FIELD',
+    habilidadesCampo: skills, habilidadesArquero: {},
+  });
+  await assertFails(rate('m2', fields));
+  await assertFails(rate('m3', { ...fields, SPEED: 6 }));
+  await assertSucceeds(rate('m3', fields));
+});
+
+test('los datos privados solo son legibles por su titular', async () => {
+  await assertFails(getDoc(doc(signedIn('host'), 'usuarios/ana/privado/datos')));
+  await assertSucceeds(getDoc(doc(signedIn('ana'), 'usuarios/ana/privado/datos')));
+});
+
+test('el borrado exige servicio habilitado, UID propio y sesión reciente', async () => {
+  const request = (db, uid) => setDoc(doc(db, `solicitudesBorrado/${uid}`), {
+    estado: 'PENDING', creadaEn: serverTimestamp(),
+  });
+  await assertFails(request(signedIn('ana'), 'ana'));
+  await environment.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'configuracion/eliminarCuenta'), { habilitado: true, politica: 'solo-sin-historial-v1' });
+  });
+  await assertFails(request(signedIn('host'), 'ana'));
+  await assertFails(request(signedIn('ana', Math.floor(Date.now() / 1000) - 600), 'ana'));
+  await assertSucceeds(request(signedIn('ana'), 'ana'));
+  await assertFails(request(signedIn('ana'), 'ana'));
+  await assertSucceeds(getDoc(doc(signedIn('ana'), 'solicitudesBorrado/ana')));
+  await assertFails(getDoc(doc(signedIn('ana'), 'usuarios/ana/privado/datos')));
+  await assertFails(setDoc(doc(signedIn('host'), 'solicitudesAmistad/host_ana'), {
+    deId: 'host', paraId: 'ana', estado: 'PENDING',
+  }));
+});
+
+test('dos aceptaciones simultáneas no pueden ocupar el último cupo', async () => {
+  await environment.withSecurityRulesDisabled(async (context) => {
+    await updateDoc(doc(context.firestore(), 'invitaciones/m1_luis'), { estado: 'PENDING' });
+  });
+  const accept = (uid) => {
+    const db = signedIn(uid);
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'partidos/m1'), { jugadores: ['host', uid], estado: 'FULL' });
+    batch.update(doc(db, `invitaciones/m1_${uid}`), { estado: 'ACCEPTED' });
+    return batch.commit();
+  };
+  const results = await Promise.allSettled([accept('ana'), accept('luis')]);
+  if (results.filter((result) => result.status === 'fulfilled').length !== 1) {
+    throw new Error('Solo una aceptación debe confirmarse');
+  }
+  const db = signedIn('host');
+  const match = await getDoc(doc(db, 'partidos/m1'));
+  const invitations = await Promise.all(['ana', 'luis'].map((uid) => getDoc(doc(db, `invitaciones/m1_${uid}`))));
+  if (match.data().jugadores.length !== 2 || invitations.filter((item) => item.data().estado === 'ACCEPTED').length !== 1) {
+    throw new Error('La participación y la invitación deben conservar el mismo estado');
+  }
+});
+
+test('el propietario no puede añadir correo al perfil público', async () => {
+  const db = signedIn('ana');
+  const profile = doc(db, 'usuarios/ana');
+  const publicFields = { apodo: 'Ana', apodoMinusculas: 'ana', nombre: 'Ana' };
+  await assertFails(setDoc(profile, { ...publicFields, correo: 'ana@example.invalid' }));
+  await assertSucceeds(setDoc(profile, publicFields));
+  await assertSucceeds(setDoc(doc(db, 'usuarios/ana/privado/datos'), { correo: 'ana@example.invalid' }));
+});
+
+test('el perfil puede listar las invitaciones enviadas por la propia cuenta', async () => {
+  const db = signedIn('host');
+  const invitations = collection(db, 'invitaciones');
+  await assertSucceeds(getDocs(query(invitations, where('deId', '==', 'host'))));
+  await assertFails(getDocs(query(invitations, where('paraId', '==', 'ana'))));
+});
+
+test('solo el anfitrión puede reprogramar un partido futuro sin alterar sus cupos', async () => {
+  const host = doc(signedIn('host'), 'partidos/m1');
+  const guest = doc(signedIn('ana'), 'partidos/m1');
+  await assertFails(updateDoc(guest, { fechaHora: time(90) }));
+  await assertFails(updateDoc(host, { fechaHora: time(-5) }));
+  await assertFails(updateDoc(host, { fechaHora: time(90), cupos: 8 }));
+  await assertSucceeds(updateDoc(host, { fechaHora: time(90) }));
+  await assertSucceeds(updateDoc(host, { estado: 'CANCELLED' }));
+  await assertFails(updateDoc(host, { fechaHora: time(120) }));
+});
+
+test('un grupo numeroso puede recibir invitaciones sin agotar las lecturas de reglas', async () => {
+  const db = signedIn('host');
+  const recipients = Array.from({ length: 24 }, (_, i) => `grupo-${i}`);
+  for (let i = 0; i < recipients.length; i += 5) {
+    const batch = writeBatch(db);
+    for (const recipient of recipients.slice(i, i + 5)) {
+      batch.set(doc(db, `invitaciones/m1_${recipient}`), {
+        partidoId: 'm1', deId: 'host', paraId: recipient, estado: 'PENDING',
+      });
+    }
+    await assertSucceeds(batch.commit());
+  }
+  const sent = await assertSucceeds(getDocs(query(collection(db, 'invitaciones'), where('deId', '==', 'host'))));
+  if (sent.size !== 26) throw new Error('Faltan invitaciones del grupo');
+});

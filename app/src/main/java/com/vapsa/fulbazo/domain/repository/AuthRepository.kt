@@ -36,6 +36,12 @@ interface AuthRepository {
     /** Actualiza los datos del usuario con sesión. Falla si el apodo ya lo usa otro jugador. */
     suspend fun updateProfile(update: ProfileUpdate): AuthResult
 
+    suspend fun requestPasswordReset(email: String): Result<Unit>
+    suspend fun isAccountDeletionAvailable(): Boolean = false
+    suspend fun requestAccountDeletion(password: String): AccountDeletionResult
+
     /** Cierra la sesión: [currentUser] pasa a `null`. */
     suspend fun logout()
 }
+
+enum class AccountDeletionResult { REQUESTED, BLOCKED_HISTORY, UNAVAILABLE, INVALID_PASSWORD, NETWORK, FAILED }

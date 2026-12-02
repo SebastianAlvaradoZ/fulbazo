@@ -170,6 +170,17 @@ class NextMatchUpdaterTest {
     }
 
     @Test
+    fun offlineRefreshDoesNotExposeAnotherAccountsCache() = runTest {
+        login()
+        store.save(NextMatchState(signedIn = true, accountId = "cuenta-anterior", pendingInvitations = 4))
+        online.value = false
+
+        assertTrue(updater().refresh())
+
+        assertEquals(NextMatchState.SignedOut, store.saved)
+    }
+
+    @Test
     fun offlineDataWhileRunningKeepsTheLastRealHour() = runTest {
         login()
         startRunning(updater())

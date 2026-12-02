@@ -34,15 +34,10 @@ class FirestoreInvitationRepository @Inject constructor(
             snapshot.documents.mapNotNull { it.toInvitation() }.sortedByDescending { it.createdAt }
         }
 
-    /** Consulta las invitaciones enviadas por el usuario. */
     override fun observeSent(userId: String): Flow<List<MatchInvitation>> =
-        invitations.whereEqualTo("deId", userId)
-            .snapshotFlow().map { snapshot ->
-                snapshot.documents
-                    .mapNotNull { it.toInvitation() }
-                    .sortedByDescending { it.createdAt }
-            }
-
+        invitations.whereEqualTo("deId", userId).snapshotFlow().map { snapshot ->
+            snapshot.documents.mapNotNull { it.toInvitation() }.sortedByDescending { it.createdAt }
+        }
 
     override suspend fun sendInvitations(
         matchId: String,
@@ -50,34 +45,50 @@ class FirestoreInvitationRepository @Inject constructor(
         toUserIds: Collection<String>,
     ): Result<Unit> = writer.write(TAG) {
         val targets = toUserIds.filter { it != fromUserId }.distinct()
-        if (targets.isEmpty()) return@write
-        firestore.runTransaction<Unit> { tx ->
-            // Primero todas las lecturas (Firestore lo exige), luego las escrituras.
-            val refs = targets.map { invitations.document("${matchId}_$it") }
-            val pending = refs.filterNot { tx.get(it).exists() }
-            pending.forEach { ref ->
-                tx.set(
-                    ref,
-                    mapOf(
-                        "partidoId" to matchId,
-                        "deId" to fromUserId,
-                        "paraId" to ref.id.removePrefix("${matchId}_"),
-                        "estado" to InvitationStatus.PENDING.name,
-                        "creadaEn" to FieldValue.serverTimestamp(),
-                    ),
-                )
-            }
-            Unit
-        }.await()
+        // Las reglas consultan el estado de cada cuenta. Se limita el número
+        // de destinatarios por transacción para respetar su presupuesto de lecturas.
+        for (recipients in targets.chunked(INVITATION_BATCH_SIZE)) {
+            firestore.runTransaction<Unit> { tx ->
+                // Primero todas las lecturas (Firestore lo exige), luego las escrituras.
+                val refs = recipients.map { invitations.document("${matchId}_$it") }
+                val pending = refs.filterNot { tx.get(it).exists() }
+                pending.forEach { ref ->
+                    tx.set(
+                        ref,
+                        mapOf(
+                            "partidoId" to matchId,
+                            "deId" to fromUserId,
+                            "paraId" to ref.id.removePrefix("${matchId}_"),
+                            "estado" to InvitationStatus.PENDING.name,
+                            "creadaEn" to FieldValue.serverTimestamp(),
+                        ),
+                    )
+                }
+                Unit
+            }.await()
+        }
     }
 
     override suspend fun respond(invitationId: String, accept: Boolean): Result<Unit> = writer.write(TAG) {
         val status = if (accept) InvitationStatus.ACCEPTED else InvitationStatus.DECLINED
-        invitations.document(invitationId).update("estado", status.name).await()
-    }
+        firestore.runTransaction<Unit> { tx ->
+            val ref = invitations.document(invitationId)
+            val invite = tx.get(ref)
+            val current = invite.getString("estado")
+            if (current == status.name) return@runTransaction
+            check(current == InvitationStatus.PENDING.name) { "La respuesta ya no está pendiente" }
+            if (accept) {
+                val matchRef = firestore.collection(Collections.MATCHES).document(requireNotNull(invite.getString("partidoId")))
+                tx.addParticipant(matchRef, requireNotNull(invite.getString("paraId")))
+            }
+            tx.update(ref, "estado", status.name)
+            Unit
+        }.await()
+    }.mapParticipationError()
 
     private companion object {
         const val TAG = "FirestoreInvitations"
+        const val INVITATION_BATCH_SIZE = 5
     }
 }
 

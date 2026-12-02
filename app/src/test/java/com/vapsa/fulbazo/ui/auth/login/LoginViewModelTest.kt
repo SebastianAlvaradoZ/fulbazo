@@ -54,4 +54,18 @@ class LoginViewModelTest {
 
         assertTrue(viewModel.uiState.value.isLoggedIn)
     }
+
+    @Test
+    fun passwordResetRequiresValidEmailAndUsesGenericConfirmation() = runTest {
+        val viewModel = LoginViewModel(FakeAuthRepository(latencyMillis = 0))
+        viewModel.onEmailChange("correo-invalido")
+        viewModel.requestPasswordReset()
+        assertEquals(null, viewModel.uiState.value.resetStatus)
+
+        viewModel.onEmailChange("ausente@example.invalid")
+        viewModel.requestPasswordReset()
+        advanceUntilIdle()
+        assertEquals(PasswordResetStatus.SENT, viewModel.uiState.value.resetStatus)
+        assertEquals(false, viewModel.uiState.value.isLoading)
+    }
 }

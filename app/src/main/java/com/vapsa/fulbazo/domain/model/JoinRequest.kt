@@ -6,6 +6,7 @@ enum class JoinRequestStatus {
     PENDING,
     ACCEPTED,
     REJECTED,
+    CANCELLED,
 }
 
 /**

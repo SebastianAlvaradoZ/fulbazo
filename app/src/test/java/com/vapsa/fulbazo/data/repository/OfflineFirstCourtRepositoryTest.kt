@@ -110,4 +110,13 @@ class OfflineFirstCourtRepositoryTest {
 
         assertEquals(1, api.calls)
     }
+
+    @Test
+    fun emptyCatalogIsServiceFailureRatherThanOffline() = runTest {
+        val dao = FakeCourtDao()
+        val repo = repository(FakeCourtApi { emptyMap() }, dao)
+
+        assertTrue(repo.refresh().isFailure)
+        assertEquals(CourtSyncStatus.FAILED, repo.syncStatus.value)
+    }
 }

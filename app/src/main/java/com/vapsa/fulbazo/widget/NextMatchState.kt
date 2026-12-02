@@ -24,6 +24,7 @@ data class NextMatchState(
     /** Última vez que los datos llegaron del servidor, o `null` si nunca. */
     @Serializable(LocalDateTimeSerializer::class)
     val updatedAt: LocalDateTime? = null,
+    val accountId: String? = null,
 ) {
     /** El mismo estado sin los partidos que ya empezaron (los datos pueden ser viejos). */
     fun at(now: LocalDateTime): NextMatchState = copy(matches = matches.filter { it.dateTime.isAfter(now) })
@@ -72,6 +73,7 @@ fun buildNextMatchState(
     val courtsById = courts.associateBy { it.id }
     return NextMatchState(
         signedIn = true,
+        accountId = userId,
         matches = matches
             .filter { userId in it.playerIds && it.dateTime.isAfter(now) }
             .filter { it.status != MatchStatus.CANCELLED && it.status != MatchStatus.FINISHED }
@@ -88,7 +90,10 @@ fun buildNextMatchState(
                     spotsLeft = match.spotsLeft,
                 )
             },
-        pendingInvitations = invitations.count { it.status == InvitationStatus.PENDING },
+        pendingInvitations = invitations.count { invitation ->
+            invitation.status == InvitationStatus.PENDING &&
+                matches.none { it.id == invitation.matchId && it.status == MatchStatus.CANCELLED }
+        },
     )
 }
 

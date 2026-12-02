@@ -57,11 +57,17 @@ fun InvitationsRoute(
     val snackbarHostState = remember { SnackbarHostState() }
     val fullMessage = stringResource(R.string.invitations_match_full)
     val genericMessage = stringResource(R.string.generic_error)
+    val closedMessage = stringResource(R.string.participation_closed)
+    val networkMessage = stringResource(R.string.error_network)
+    val permissionMessage = stringResource(R.string.participation_permission)
 
     LaunchedEffect(uiState.actionError) {
         val error = uiState.actionError ?: return@LaunchedEffect
         val message = when (error) {
             InvitationActionError.MATCH_FULL -> fullMessage
+            InvitationActionError.CLOSED -> closedMessage
+            InvitationActionError.NETWORK -> networkMessage
+            InvitationActionError.PERMISSION -> permissionMessage
             InvitationActionError.FAILED -> genericMessage
         }
         snackbarHostState.showSnackbar(message)
@@ -215,6 +221,7 @@ private fun InvitationCardContent(
                 }
             }
             InvitationStatus.ACCEPTED -> StatusText(stringResource(R.string.invitations_accepted), accepted = true)
+            InvitationStatus.CANCELLED -> StatusText(stringResource(R.string.match_card_cancelled), accepted = false)
             InvitationStatus.DECLINED -> StatusText(stringResource(R.string.invitations_declined), accepted = false)
         }
     }

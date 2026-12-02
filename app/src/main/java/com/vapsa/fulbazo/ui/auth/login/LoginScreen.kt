@@ -69,6 +69,7 @@ fun LoginRoute(
         onPasswordChange = viewModel::onPasswordChange,
         onLoginClick = viewModel::login,
         onRegisterClick = onNavigateToRegister,
+        onPasswordReset = viewModel::requestPasswordReset,
     )
 }
 
@@ -83,6 +84,7 @@ fun LoginScreen(
     onLoginClick: () -> Unit,
     onRegisterClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onPasswordReset: (() -> Unit)? = null,
 ) {
     val focusManager = LocalFocusManager.current
     val enabled = !uiState.isLoading
@@ -170,6 +172,22 @@ fun LoginScreen(
         }
 
         Spacer(Modifier.height(16.dp))
+
+        if (onPasswordReset != null) {
+            TextButton(onClick = onPasswordReset, enabled = enabled) {
+                Text(stringResource(R.string.login_reset_password))
+            }
+        }
+        uiState.resetStatus?.let { status ->
+            Text(
+                stringResource(
+                    if (status == PasswordResetStatus.SENT) R.string.login_reset_sent else R.string.login_reset_failed,
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (status == PasswordResetStatus.FAILED) MaterialTheme.colorScheme.error
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(

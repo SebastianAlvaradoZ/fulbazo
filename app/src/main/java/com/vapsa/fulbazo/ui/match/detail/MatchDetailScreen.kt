@@ -23,6 +23,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -36,7 +38,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -44,8 +45,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,6 +59,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.LocalDateTime
+import java.time.ZoneId
+import com.vapsa.fulbazo.ui.components.DateField
+import com.vapsa.fulbazo.ui.components.TimeField
 import com.vapsa.fulbazo.R
 import com.vapsa.fulbazo.domain.model.PlayerSummary
 import com.vapsa.fulbazo.ui.components.EmptyState
@@ -92,6 +97,9 @@ fun MatchDetailRoute(
         val error = uiState.error ?: return@LaunchedEffect
         val text = when (error) {
             MatchDetailError.MATCH_FULL -> context.getString(R.string.match_detail_full_note)
+            MatchDetailError.CLOSED -> context.getString(R.string.participation_closed)
+            MatchDetailError.NETWORK -> context.getString(R.string.error_network)
+            MatchDetailError.PERMISSION -> context.getString(R.string.participation_permission)
             MatchDetailError.FAILED -> context.getString(R.string.generic_error)
         }
         snackbarHostState.showSnackbar(text)
@@ -102,6 +110,9 @@ fun MatchDetailRoute(
         val text = when (message) {
             MatchDetailMessage.REQUEST_SENT -> context.getString(R.string.match_detail_request_sent)
             MatchDetailMessage.REQUEST_CANCELLED -> context.getString(R.string.match_detail_request_cancelled)
+            MatchDetailMessage.MATCH_CANCELLED -> context.getString(R.string.match_card_cancelled)
+            MatchDetailMessage.MATCH_RESCHEDULED -> context.getString(R.string.match_rescheduled)
+            MatchDetailMessage.MATCH_UPDATED -> context.getString(R.string.match_description_updated)
             MatchDetailMessage.LEFT_MATCH -> context.getString(R.string.match_detail_left)
         }
         snackbarHostState.showSnackbar(text)
@@ -116,6 +127,9 @@ fun MatchDetailRoute(
             onRequestToJoin = viewModel::requestToJoin,
             onCancelRequest = viewModel::cancelRequest,
             onLeave = viewModel::leaveMatch,
+            onCancelMatch = viewModel::cancelMatch,
+            onEditDescription = viewModel::editDescription,
+            onReschedule = viewModel::rescheduleMatch,
             onRespond = viewModel::respondToRequest,
             onOpenPlayer = onOpenPlayer,
             onRatePlayers = onRatePlayers,
@@ -130,6 +144,9 @@ data class MatchDetailActions(
     val onRequestToJoin: () -> Unit = {},
     val onCancelRequest: () -> Unit = {},
     val onLeave: () -> Unit = {},
+    val onCancelMatch: () -> Unit = {},
+    val onEditDescription: (String) -> Unit = {},
+    val onReschedule: (LocalDateTime) -> Unit = {},
     val onRespond: (requestId: String, accept: Boolean) -> Unit = { _, _ -> },
     val onOpenPlayer: (playerId: String) -> Unit = {},
     val onRatePlayers: () -> Unit = {},
@@ -147,6 +164,83 @@ fun MatchDetailScreen(
     /** "Armar equipos con IA" (solo el anfitrión). */
     teamsSection: @Composable () -> Unit = {},
 ) {
+    var confirmCancellation by remember { mutableStateOf(false) }
+    var descriptionDraft by remember { mutableStateOf<String?>(null) }
+    var scheduleDraft by remember { mutableStateOf<LocalDateTime?>(null) }
+    scheduleDraft?.let { dateTime ->
+        val now = LocalDateTime.now(ZoneId.of("America/Lima"))
+        AlertDialog(
+            onDismissRequest = { scheduleDraft = null },
+            title = { Text(stringResource(R.string.match_reschedule)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.match_reschedule_explanation))
+                    DateField(
+                        value = dateTime.toLocalDate(),
+                        onValueChange = { scheduleDraft = LocalDateTime.of(it, dateTime.toLocalTime()) },
+                        label = stringResource(R.string.match_reschedule_date),
+                        minDate = now.toLocalDate(),
+                        maxDate = maxOf(now.toLocalDate().plusYears(1), dateTime.toLocalDate()),
+                    )
+                    TimeField(
+                        value = dateTime.toLocalTime(),
+                        onValueChange = { scheduleDraft = LocalDateTime.of(dateTime.toLocalDate(), it) },
+                        label = stringResource(R.string.match_reschedule_time),
+                    )
+                    if (!dateTime.isAfter(now)) Text(
+                        stringResource(R.string.match_reschedule_future),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = dateTime.isAfter(now) && dateTime != uiState.match?.dateTime,
+                    onClick = {
+                        scheduleDraft = null
+                        actions.onReschedule(dateTime)
+                    },
+                ) { Text(stringResource(R.string.action_save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { scheduleDraft = null }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
+    if (confirmCancellation) {
+        AlertDialog(
+            onDismissRequest = { confirmCancellation = false },
+            title = { Text(stringResource(R.string.match_cancel_title)) },
+            text = { Text(stringResource(R.string.match_cancel_explanation)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmCancellation = false
+                    actions.onCancelMatch()
+                }) { Text(stringResource(R.string.match_cancel_title)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmCancellation = false }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
+    descriptionDraft?.let { description ->
+        AlertDialog(
+            onDismissRequest = { descriptionDraft = null },
+            title = { Text(stringResource(R.string.match_edit_description)) },
+            text = {
+                OutlinedTextField(description, { descriptionDraft = it.take(200) }, minLines = 2)
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    descriptionDraft = null
+                    actions.onEditDescription(description)
+                }) { Text(stringResource(R.string.action_save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { descriptionDraft = null }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
     Scaffold(
         modifier = modifier,
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -168,7 +262,7 @@ fun MatchDetailScreen(
         },
         // El botón principal (unirse, cancelar, salir) queda fijo abajo.
         bottomBar = {
-            if (uiState.match != null && !uiState.isFinished && uiState.role != ViewerRole.HOST) {
+            if (uiState.match != null && uiState.isOpenForActions && uiState.role != ViewerRole.HOST) {
                 Surface(shadowElevation = 8.dp, tonalElevation = 2.dp) {
                     Box(
                         Modifier
@@ -227,7 +321,20 @@ fun MatchDetailScreen(
                         }
                     }
     
-                    if (uiState.role == ViewerRole.HOST && !uiState.isFinished) {
+                    if (uiState.role == ViewerRole.HOST && uiState.isOpenForActions) {
+                        item {
+                            Column {
+                                TextButton(enabled = !uiState.isBusy, onClick = { scheduleDraft = match.dateTime }) {
+                                    Text(stringResource(R.string.match_reschedule))
+                                }
+                                TextButton(enabled = !uiState.isBusy, onClick = { descriptionDraft = match.description }) {
+                                    Text(stringResource(R.string.match_edit_description))
+                                }
+                                TextButton(enabled = !uiState.isBusy, onClick = { confirmCancellation = true }) {
+                                    Text(stringResource(R.string.match_cancel_title))
+                                }
+                            }
+                        }
                         item {
                             SectionTitle(stringResource(R.string.match_detail_requests, uiState.pendingRequests.size))
                         }

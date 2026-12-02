@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vapsa.fulbazo.domain.model.PlayerProfile
 import com.vapsa.fulbazo.domain.model.User
+import com.vapsa.fulbazo.domain.repository.AccountDeletionResult
 import com.vapsa.fulbazo.domain.repository.AuthRepository
 import com.vapsa.fulbazo.domain.repository.StatsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -40,11 +41,47 @@ class ProfileViewModel @Inject constructor(
     /** `true` después de cerrar sesión: la vista vuelve al Login. */
     val loggedOut: StateFlow<Boolean> = _loggedOut.asStateFlow()
 
-    fun logout() {
+    private val _deletionAvailable = MutableStateFlow(false)
+    val deletionAvailable = _deletionAvailable.asStateFlow()
+
+    init {
+        viewModelScope.launch { _deletionAvailable.value = authRepository.isAccountDeletionAvailable() }
+    }
+
+    private val _deleting = MutableStateFlow(false)
+    val deleting = _deleting.asStateFlow()
+    private val _deletionRequested = MutableStateFlow(false)
+    val deletionRequested = _deletionRequested.asStateFlow()
+    private val _deletionError = MutableStateFlow<AccountDeletionResult?>(null)
+    val deletionError = _deletionError.asStateFlow()
+
+    fun clearDeletionError() { _deletionError.value = null }
+
+    fun requestDeletion(password: String) {
+        if (password.isBlank() || !_deleting.compareAndSet(false, true)) return
+        clearDeletionError()
         viewModelScope.launch {
-            authRepository.logout()
-            _loggedOut.value = true
+            try {
+                val result = authRepository.requestAccountDeletion(password)
+                if (result == AccountDeletionResult.REQUESTED) {
+                    _deletionRequested.value = true
+                    closeSession()
+                } else {
+                    _deletionError.value = result
+                }
+            } finally {
+                _deleting.value = false
+            }
         }
+    }
+
+    fun logout() {
+        viewModelScope.launch { closeSession() }
+    }
+
+    private suspend fun closeSession() {
+        authRepository.logout()
+        _loggedOut.value = true
     }
 
     /** Se actualiza solo cuando cambian el usuario o sus estadísticas. */

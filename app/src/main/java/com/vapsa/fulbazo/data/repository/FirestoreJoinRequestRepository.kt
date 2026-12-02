@@ -75,16 +75,21 @@ class FirestoreJoinRequestRepository @Inject constructor(
     }
 
     override suspend fun respond(requestId: String, accept: Boolean): Result<Unit> = writer.write(TAG) {
+        val status = if (accept) JoinRequestStatus.ACCEPTED else JoinRequestStatus.REJECTED
         firestore.runTransaction<Unit> { tx ->
             val ref = requests.document(requestId)
-            check(tx.get(ref).getString("estado") == JoinRequestStatus.PENDING.name) {
-                "La solicitud ya no está pendiente"
+            val request = tx.get(ref)
+            val current = request.getString("estado")
+            if (current == status.name) return@runTransaction
+            check(current == JoinRequestStatus.PENDING.name) { "La respuesta ya no está pendiente" }
+            if (accept) {
+                val matchRef = firestore.collection(Collections.MATCHES).document(requireNotNull(request.getString("partidoId")))
+                tx.addParticipant(matchRef, requireNotNull(request.getString("usuarioId")))
             }
-            val status = if (accept) JoinRequestStatus.ACCEPTED else JoinRequestStatus.REJECTED
             tx.update(ref, "estado", status.name)
             Unit
         }.await()
-    }
+    }.mapParticipationError()
 
     private companion object {
         const val TAG = "FirestoreJoinRequests"

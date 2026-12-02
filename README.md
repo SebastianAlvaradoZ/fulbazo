@@ -165,7 +165,8 @@ app/src/main/java/com/vapsa/fulbazo/
 - Android Studio compatible con **AGP 9.3**.
 - **SDK de Android 37** (compileSdk y targetSdk 37). El mínimo es **Android 8.0
   (minSdk 26)**.
-- JDK 11 o superior.
+- **JDK 25** para el daemon de Gradle. El wrapper usa Gradle 9.5.0.
+- Node.js 22 y npm para Cloud Functions y Firebase Emulator Suite.
 
 ### Pasos
 
@@ -312,14 +313,60 @@ un partido y acepta la solicitud desde la primera.
 
 ---
 
+## Firebase de staging y despliegue
+
+Configura un proyecto de pruebas distinto de producción. Habilita Authentication
+por correo y contraseña, Cloud Firestore y Realtime Database. Registra la app
+Android `com.vapsa.fulbazo`, descarga su `google-services.json` oficial en
+`app/` y guarda en `local.properties` la ruta del SDK y los valores de Maps,
+Realtime Database y App Check que correspondan a ese proyecto. Ambos archivos
+locales están ignorados. El token de App Check es opcional para las pruebas con
+repositorios falsos y se necesita para el smoke test de Gemini real. La app
+guarda las fotos en Firestore y no usa Firebase Storage.
+
+Ejemplo de los campos locales. Sustituye los valores marcados con los datos
+de tu entorno antes de usar servicios externos.
+
+```properties
+sdk.dir=/ruta/al/Android/sdk
+MAPS_API_KEY=<clave-restringida-de-Maps>
+COURTS_BASE_URL=<url-del-catalogo-de-staging-con-barra-final>
+APP_CHECK_DEBUG_TOKEN=<token-debug-registrado-en-staging>
+```
+
+Para preparar Functions, instala las dependencias fijadas con
+`npm --prefix functions ci`. Si la ubicación de Firestore requiere otra región,
+define `FULBAZO_FUNCTIONS_REGION` en `functions/.env.<id-del-proyecto>`.
+Ese archivo está ignorado. La región predeterminada es `us-central1`.
+Confirma el proyecto, la región, el plan Blaze y las cuentas de servicio con
+el equipo antes de desplegar. [Configuración de Cloud Functions](https://firebase.google.com/docs/functions/get-started)
+
+Con autorización explícita para ese staging, verifica el ID antes de usar estos
+comandos. Publican Rules y ambos disparadores, sin activar el borrado de cuentas.
+
+```sh
+: "${FULBAZO_STAGING_PROJECT:?Define el ID aprobado de staging}"
+firebase projects:list
+firebase deploy --project "$FULBAZO_STAGING_PROJECT"     --only firestore:rules,database,functions
+```
+
+El borrado permanece oculto en Android hasta que un administrador apruebe la
+política y habilite `configuracion/eliminarCuenta` con `habilitado: true` y
+`politica: solo-sin-historial-v1`. Ese procesador completa el borrado de cuentas
+sin historial protegido, conservando los partidos futuros cancelados sin la
+identidad del anfitrión eliminado. Si la cuenta tiene historial o datos fuera
+del esquema conocido, queda en revisión y no pierde el acceso ni sus datos.
+Revisa las opciones de retención y la operación en
+[INFORME_FINAL_FULBAZO.md](INFORME_FINAL_FULBAZO.md).
+
 ## Pruebas
 
 ```bash
 # Pruebas unitarias (ViewModels, validaciones y repositorios)
-./gradlew testDebugUnitTest
+sh ./gradlew testDebugUnitTest assembleDebug
 
 # Pruebas instrumentadas de Compose (necesitan un emulador o teléfono conectado)
-./gradlew connectedDebugAndroidTest
+sh ./gradlew connectedDebugAndroidTest
 ```
 
 Si hay varios dispositivos conectados, elige uno con `ANDROID_SERIAL`; por
@@ -335,7 +382,7 @@ Gemini de verdad (necesita el token de App Check) hay una prueba manual que no
 corre con las demás:
 
 ```bash
-./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.vapsa.fulbazo.GeminiSmokeTest -Pandroid.testInstrumentationRunnerArguments.realGemini=true
+sh ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.vapsa.fulbazo.GeminiSmokeTest -Pandroid.testInstrumentationRunnerArguments.realGemini=true
 ```
 
 Y otra para las losas reales sin conexión (descarga de Realtime Database, activa
@@ -343,8 +390,28 @@ el modo avión del emulador, comprueba que quedan las guardadas en Room y vuelve
 a conectar):
 
 ```bash
-./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.vapsa.fulbazo.CourtsOfflineSmokeTest -Pandroid.testInstrumentationRunnerArguments.realCourts=true
+sh ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.vapsa.fulbazo.CourtsOfflineSmokeTest -Pandroid.testInstrumentationRunnerArguments.realCourts=true
 ```
+
+Para las pruebas de reglas y las pruebas de integración del procesador,
+usa el proyecto local `demo-fulbazo`. Los casos de integración crean usuarios
+desechables de Auth y verifican la escritura con tokens emitidos por el emulador,
+la limpieza de relaciones, la cuenta de control y los reintentos. Las suites se
+ejecutan por separado para que el disparador no consuma los documentos de
+prueba antes de que se evalúen las reglas.
+
+```sh
+npm --prefix firebase-tests ci
+npm --prefix functions ci
+npx firebase-tools@15.37.0 emulators:exec --project demo-fulbazo     --only firestore,database 'npm --prefix firebase-tests test'
+npx firebase-tools@15.37.0 emulators:exec --project demo-fulbazo     --only firestore,auth,functions 'node --test functions/test/*.test.js'
+```
+
+La prueba de cuadrícula requiere una compilación sin `MAPS_API_KEY`.
+La captura de pantallas se activa con
+`-Pandroid.testInstrumentationRunnerArguments.screenshots=claro` o `oscuro`.
+Ejecuta los smoke tests externos de Gemini únicamente con App Check y un
+proyecto de staging autorizado.
 
 Las pruebas conceden los permisos de ubicación y notificaciones. Para la prueba
 del orden por distancia, el emulador necesita una ubicación, por ejemplo la
@@ -374,7 +441,7 @@ Las capturas de las pantallas internas se generan con los datos de prueba
 (usuario demo, sin Firebase):
 
 ```bash
-./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.vapsa.fulbazo.ScreenshotsTest -Pandroid.testInstrumentationRunnerArguments.screenshots=claro
+sh ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.vapsa.fulbazo.ScreenshotsTest -Pandroid.testInstrumentationRunnerArguments.screenshots=claro
 ```
 
 Quedan en `/sdcard/Android/media/com.vapsa.fulbazo/capturas/` (con `screenshots=oscuro`
@@ -382,7 +449,7 @@ y el emulador en modo oscuro, las versiones oscuras).
 
 ## Video de demostración
 
-_Próximamente (YouTube)._
+El [informe final](INFORME_FINAL_FULBAZO.md#rúbrica-tecsup) contiene la ficha de Vitrina, la evidencia de la rúbrica y un guion de 4 min 15 s. La grabación en un teléfono físico y su enlace de YouTube están pendientes.
 
 ## Equipo
 

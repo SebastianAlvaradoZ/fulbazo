@@ -27,8 +27,8 @@ class InvitationsViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val authRepository = FakeAuthRepository(latencyMillis = 0)
-    private val invitationRepository = FakeInvitationRepository(latencyMillis = 0)
     private val matchRepository = FakeMatchRepository(latencyMillis = 0)
+    private val invitationRepository = FakeInvitationRepository(matchRepository = matchRepository, latencyMillis = 0)
 
     private suspend fun viewModel(): InvitationsViewModel {
         authRepository.login("demo@fulbazo.com", "demo123")
