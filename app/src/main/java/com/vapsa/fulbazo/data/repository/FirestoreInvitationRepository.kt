@@ -45,25 +45,28 @@ class FirestoreInvitationRepository @Inject constructor(
         toUserIds: Collection<String>,
     ): Result<Unit> = writer.write(TAG) {
         val targets = toUserIds.filter { it != fromUserId }.distinct()
-        if (targets.isEmpty()) return@write
-        firestore.runTransaction<Unit> { tx ->
-            // Primero todas las lecturas (Firestore lo exige), luego las escrituras.
-            val refs = targets.map { invitations.document("${matchId}_$it") }
-            val pending = refs.filterNot { tx.get(it).exists() }
-            pending.forEach { ref ->
-                tx.set(
-                    ref,
-                    mapOf(
-                        "partidoId" to matchId,
-                        "deId" to fromUserId,
-                        "paraId" to ref.id.removePrefix("${matchId}_"),
-                        "estado" to InvitationStatus.PENDING.name,
-                        "creadaEn" to FieldValue.serverTimestamp(),
-                    ),
-                )
-            }
-            Unit
-        }.await()
+        // Las reglas consultan el estado de cada cuenta. Se limita el número
+        // de destinatarios por transacción para respetar su presupuesto de lecturas.
+        for (recipients in targets.chunked(INVITATION_BATCH_SIZE)) {
+            firestore.runTransaction<Unit> { tx ->
+                // Primero todas las lecturas (Firestore lo exige), luego las escrituras.
+                val refs = recipients.map { invitations.document("${matchId}_$it") }
+                val pending = refs.filterNot { tx.get(it).exists() }
+                pending.forEach { ref ->
+                    tx.set(
+                        ref,
+                        mapOf(
+                            "partidoId" to matchId,
+                            "deId" to fromUserId,
+                            "paraId" to ref.id.removePrefix("${matchId}_"),
+                            "estado" to InvitationStatus.PENDING.name,
+                            "creadaEn" to FieldValue.serverTimestamp(),
+                        ),
+                    )
+                }
+                Unit
+            }.await()
+        }
     }
 
     override suspend fun respond(invitationId: String, accept: Boolean): Result<Unit> = writer.write(TAG) {
@@ -85,6 +88,7 @@ class FirestoreInvitationRepository @Inject constructor(
 
     private companion object {
         const val TAG = "FirestoreInvitations"
+        const val INVITATION_BATCH_SIZE = 5
     }
 }
 

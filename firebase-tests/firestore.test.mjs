@@ -169,3 +169,19 @@ test('solo el anfitrión puede reprogramar un partido futuro sin alterar sus cup
   await assertSucceeds(updateDoc(host, { estado: 'CANCELLED' }));
   await assertFails(updateDoc(host, { fechaHora: time(120) }));
 });
+
+test('un grupo numeroso puede recibir invitaciones sin agotar las lecturas de reglas', async () => {
+  const db = signedIn('host');
+  const recipients = Array.from({ length: 24 }, (_, i) => `grupo-${i}`);
+  for (let i = 0; i < recipients.length; i += 5) {
+    const batch = writeBatch(db);
+    for (const recipient of recipients.slice(i, i + 5)) {
+      batch.set(doc(db, `invitaciones/m1_${recipient}`), {
+        partidoId: 'm1', deId: 'host', paraId: recipient, estado: 'PENDING',
+      });
+    }
+    await assertSucceeds(batch.commit());
+  }
+  const sent = await assertSucceeds(getDocs(query(collection(db, 'invitaciones'), where('deId', '==', 'host'))));
+  if (sent.size !== 26) throw new Error('Faltan invitaciones del grupo');
+});
