@@ -3,6 +3,7 @@ package com.vapsa.fulbazo.data.repository
 import com.vapsa.fulbazo.domain.model.AuthError
 import com.vapsa.fulbazo.domain.model.AuthResult
 import com.vapsa.fulbazo.domain.model.ProfileUpdate
+import com.vapsa.fulbazo.domain.repository.AccountDeletionResult
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -50,5 +51,28 @@ class FakeAuthRepositoryTest {
         val result = repository.updateProfile(update)
 
         assertEquals(AuthError.UNKNOWN, (result as AuthResult.Failure).error)
+    }
+
+    @Test
+    fun deleteAccount_wrongPassword_keepsAccount() = runTest {
+        repository.login("demo@fulbazo.com", "demo123")
+
+        assertEquals(AccountDeletionResult.INVALID_PASSWORD, repository.deleteAccount("otra"))
+        assertEquals("demo", repository.currentUser.value?.id)
+    }
+
+    @Test
+    fun deleteAccount_rightPassword_removesAccountAndSession() = runTest {
+        repository.login("demo@fulbazo.com", "demo123")
+
+        assertEquals(AccountDeletionResult.DELETED, repository.deleteAccount("demo123"))
+        assertNull(repository.currentUser.value)
+        val again = repository.login("demo@fulbazo.com", "demo123")
+        assertEquals(AuthError.INVALID_CREDENTIALS, (again as AuthResult.Failure).error)
+    }
+
+    @Test
+    fun deleteAccount_withoutSession_fails() = runTest {
+        assertEquals(AccountDeletionResult.FAILED, repository.deleteAccount("demo123"))
     }
 }
