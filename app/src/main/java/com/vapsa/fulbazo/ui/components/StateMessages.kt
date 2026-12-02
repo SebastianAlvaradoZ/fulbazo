@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -28,10 +27,9 @@ import com.vapsa.fulbazo.R
 
 /** Indicador de carga centrado. */
 @Composable
-fun LoadingState(modifier: Modifier = Modifier) {
-    Box(modifier = modifier.padding(32.dp), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator()
-    }
+fun LoadingState(modifier: Modifier = Modifier, layout: SkeletonLayout = SkeletonLayout.CARDS) {
+    // Esqueleto con brillo que imita la forma del contenido (ver Skeleton.kt).
+    SkeletonContent(layout, modifier)
 }
 
 /**

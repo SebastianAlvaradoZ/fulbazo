@@ -67,6 +67,7 @@ import com.vapsa.fulbazo.ui.components.LoadingState
 import com.vapsa.fulbazo.ui.components.UserAvatar
 import androidx.compose.ui.res.pluralStringResource
 import com.vapsa.fulbazo.ui.theme.brandGradient
+import com.vapsa.fulbazo.ui.components.SkeletonLayout
 
 @Composable
 fun FriendsRoute(
@@ -133,7 +134,7 @@ fun FriendsScreen(
                 .focusRequester(searchFocus),
         )
         when {
-            uiState.isLoading -> LoadingState(Modifier.fillMaxWidth())
+            uiState.isLoading -> LoadingState(Modifier.fillMaxWidth(), SkeletonLayout.ROWS)
             uiState.isSearchActive -> SearchResults(uiState, actions)
             else -> {
                 // Las tarjetas reemplazan las pestañas: una sola navegación y un contador por sección.
@@ -252,7 +253,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier
 @Composable
 private fun SearchResults(uiState: FriendsUiState, actions: FriendsActions) {
     when {
-        uiState.isSearching -> LoadingState(Modifier.fillMaxWidth())
+        uiState.isSearching -> LoadingState(Modifier.fillMaxWidth(), SkeletonLayout.ROWS)
         uiState.searchResults.isEmpty() -> EmptyState(stringResource(R.string.friends_search_empty))
         else -> PlayerLazyList(uiState.searchResults.map { it.player }, actions.onOpenPlayer) { player ->
             val relation = uiState.searchResults.first { it.player.id == player.id }.relation

@@ -43,6 +43,7 @@ import com.vapsa.fulbazo.ui.components.LoadingState
 import com.vapsa.fulbazo.ui.components.ProfilePhotoSection
 import com.vapsa.fulbazo.ui.components.rememberPhotoPicker
 import java.time.format.DateTimeFormatter
+import com.vapsa.fulbazo.ui.components.SkeletonLayout
 
 @Composable
 fun EditProfileRoute(
@@ -112,7 +113,7 @@ fun EditProfileScreen(
             .fillMaxSize()
             .padding(innerPadding)
         when {
-            uiState.isLoading -> LoadingState(contentModifier)
+            uiState.isLoading -> LoadingState(contentModifier, SkeletonLayout.FORM)
             uiState.notLoggedIn -> EmptyState(stringResource(R.string.error_unknown), contentModifier)
             else -> EditProfileForm(uiState, actions, contentModifier)
         }

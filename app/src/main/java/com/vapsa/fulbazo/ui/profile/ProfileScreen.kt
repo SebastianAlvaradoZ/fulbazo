@@ -3,7 +3,6 @@ package com.vapsa.fulbazo.ui.profile
 import android.widget.Toast
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -52,6 +51,8 @@ import com.vapsa.fulbazo.ui.stats.labelRes
 import com.vapsa.fulbazo.ui.theme.FulbazoTheme
 import com.vapsa.fulbazo.ui.theme.Spacing
 import java.time.LocalDate
+import com.vapsa.fulbazo.ui.components.SkeletonLayout
+import com.vapsa.fulbazo.ui.components.LoadingState
 
 @Composable
 fun ProfileRoute(
@@ -143,9 +144,7 @@ fun ProfileScreen(
     var confirmLogout by rememberSaveable { mutableStateOf(false) }
     val user = uiState.user
     if (uiState.isLoading || user == null) {
-        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
-        }
+        LoadingState(modifier.fillMaxSize(), SkeletonLayout.PROFILE)
         return
     }
     val self = uiState.stats?.selfAssessment
