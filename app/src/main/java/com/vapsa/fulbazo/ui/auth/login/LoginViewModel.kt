@@ -23,7 +23,7 @@ class LoginViewModel @Inject constructor(
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
     fun onEmailChange(value: String) {
-        _uiState.update { it.copy(email = value, emailError = null, authError = null) }
+        _uiState.update { it.copy(email = value, emailError = null, authError = null, resetStatus = null) }
     }
 
     fun onPasswordChange(value: String) {
@@ -41,7 +41,7 @@ class LoginViewModel @Inject constructor(
             return
         }
 
-        _uiState.update { it.copy(isLoading = true, authError = null) }
+        _uiState.update { it.copy(isLoading = true, authError = null, resetStatus = null) }
         viewModelScope.launch {
             when (val result = authRepository.login(state.email.trim(), state.password)) {
                 is AuthResult.Success -> _uiState.update {
@@ -50,6 +50,25 @@ class LoginViewModel @Inject constructor(
                 is AuthResult.Failure -> _uiState.update {
                     it.copy(isLoading = false, authError = result.error)
                 }
+            }
+        }
+    }
+
+    fun requestPasswordReset() {
+        val state = _uiState.value
+        if (state.isLoading) return
+        val email = state.email.trim()
+        val error = UserValidator.validateEmail(email)
+        if (error != null) {
+            _uiState.update { it.copy(emailError = error, resetStatus = null) }
+            return
+        }
+
+        _uiState.update { it.copy(isLoading = true, authError = null, resetStatus = null) }
+        viewModelScope.launch {
+            val sent = authRepository.requestPasswordReset(email).isSuccess
+            _uiState.update {
+                it.copy(isLoading = false, resetStatus = if (sent) PasswordResetStatus.SENT else PasswordResetStatus.FAILED)
             }
         }
     }

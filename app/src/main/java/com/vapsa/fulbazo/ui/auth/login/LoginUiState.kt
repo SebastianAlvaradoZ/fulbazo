@@ -14,4 +14,7 @@ data class LoginUiState(
     val isLoading: Boolean = false,
     val authError: AuthError? = null,
     val isLoggedIn: Boolean = false,
+    val resetStatus: PasswordResetStatus? = null,
 )
+
+enum class PasswordResetStatus { SENT, FAILED }

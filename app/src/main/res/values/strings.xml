@@ -424,4 +424,7 @@
     <string name="match_cancel_explanation">El partido aparecerá como cancelado y ya no se aceptarán solicitudes ni invitaciones.</string>
     <string name="match_edit_description">Editar descripción</string>
     <string name="match_description_updated">Descripción actualizada.</string>
+    <string name="login_reset_password">¿Olvidaste tu contraseña?</string>
+    <string name="login_reset_sent">Si el correo está registrado, recibirás un enlace para restablecer la contraseña.</string>
+    <string name="login_reset_failed">No se pudo solicitar el enlace. Revisa tu conexión o inténtalo más tarde.</string>
 </resources>
