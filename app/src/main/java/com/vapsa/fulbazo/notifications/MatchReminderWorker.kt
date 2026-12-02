@@ -38,6 +38,7 @@ import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
+import com.vapsa.fulbazo.ui.navigation.LaunchTarget
 
 /** Acceso a los mismos repositorios que utiliza la aplicación. */
 @EntryPoint
@@ -106,8 +107,9 @@ class MatchReminderWorker(
             MatchReminderDependencies::class.java,
         )
         val auth = dependencies.authRepository()
-        val userId = auth.currentUser.value?.id
-            ?: withTimeoutOrNull(5_000L) { auth.currentUser.first { it != null }?.id }
+        // Con la app cerrada el perfil no está cargado: se usa la sesión que Firebase
+        // guarda en el teléfono, igual que el widget.
+        val userId = withTimeoutOrNull(5_000L) { auth.observeSessionUserId().first() }
         if (userId == null) {
             Log.d(TAG, "No hay sesion disponible")
             return Result.success()
@@ -133,7 +135,7 @@ class MatchReminderWorker(
         createChannel()
 
         for (match in matches) {
-            if (auth.currentUser.value?.id != userId || !canPostNotifications()) break
+            if (auth.observeSessionUserId().first() != userId || !canPostNotifications()) break
             if (!match.dateTime.isAfter(LocalDateTime.now(ZoneId.of("America/Lima")))) continue
             val key = "$userId:${match.id}:${match.dateTime}"
             if (preferences.getBoolean(key, false)) {
@@ -141,9 +143,9 @@ class MatchReminderWorker(
                 continue
             }
 
-            val courtName = courts[match.courtId]?.name ?: "tu losa deportiva"
+            val courtName = courts[match.courtId]?.name ?: applicationContext.getString(R.string.reminder_court_fallback)
             val time = match.dateTime.format(DateTimeFormatter.ofPattern("HH:mm"))
-            showReminder(key, courtName, time)
+            showReminder(key, match.id, courtName, time)
             Log.d(TAG, "Notificacion enviada al sistema")
             // Persiste el aviso incluso si la aplicación se reinicia.
             preferences.edit().putBoolean(key, true).commit()
@@ -152,13 +154,14 @@ class MatchReminderWorker(
     }
 
     @Suppress("MissingPermission")
-    private fun showReminder(key: String, courtName: String, time: String) {
-        val openApp = applicationContext.packageManager.getLaunchIntentForPackage(applicationContext.packageName)
+    private fun showReminder(key: String, matchId: String, courtName: String, time: String) {
+        // Al tocarlo se abre el partido (si no hay sesión, después del Login).
+        val openApp = LaunchTarget.intent(applicationContext, LaunchTarget.MatchDetail(matchId))
         val builder = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notifications)
-            .setContentTitle("¡Tu partido está por comenzar!")
-            .setContentText("Tienes un partido en $courtName a las $time.")
-            .setStyle(NotificationCompat.BigTextStyle().bigText("Tienes un partido en $courtName a las $time. ¡Prepárate para jugar!"))
+            .setContentTitle(applicationContext.getString(R.string.reminder_title))
+            .setContentText(applicationContext.getString(R.string.reminder_text, courtName, time))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(applicationContext.getString(R.string.reminder_text_long, courtName, time)))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setAutoCancel(true)
@@ -184,8 +187,8 @@ class MatchReminderWorker(
     }
 
     private fun createChannel() {
-        val channel = NotificationChannel(CHANNEL_ID, "Recordatorios de partidos", NotificationManager.IMPORTANCE_DEFAULT)
-            .apply { description = "Avisos de tus próximos encuentros deportivos" }
+        val channel = NotificationChannel(CHANNEL_ID, applicationContext.getString(R.string.reminder_channel_name), NotificationManager.IMPORTANCE_DEFAULT)
+            .apply { description = applicationContext.getString(R.string.reminder_channel_description) }
         applicationContext.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 
