@@ -56,6 +56,9 @@ fun InvitationsRoute(
         val error = uiState.actionError ?: return@LaunchedEffect
         val message = when (error) {
             InvitationActionError.MATCH_FULL -> context.getString(R.string.invitations_match_full)
+            InvitationActionError.CLOSED -> context.getString(R.string.participation_closed)
+            InvitationActionError.NETWORK -> context.getString(R.string.error_network)
+            InvitationActionError.PERMISSION -> context.getString(R.string.participation_permission)
             InvitationActionError.FAILED -> context.getString(R.string.generic_error)
         }
         snackbarHostState.showSnackbar(message)

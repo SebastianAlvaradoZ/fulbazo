@@ -3,6 +3,7 @@ package com.vapsa.fulbazo.data.repository
 import com.vapsa.fulbazo.domain.model.JoinRequest
 import com.vapsa.fulbazo.domain.model.JoinRequestStatus
 import com.vapsa.fulbazo.domain.repository.JoinRequestRepository
+import com.vapsa.fulbazo.domain.repository.MatchRepository
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,6 +14,7 @@ import java.util.UUID
 
 /** Solicitudes para unirse a partidos, en memoria. Se reemplazará por Firestore. */
 class FakeJoinRequestRepository(
+    private val matchRepository: MatchRepository? = null,
     private val latencyMillis: Long = 400,
     private val now: () -> LocalDateTime = { LocalDateTime.now() },
 ) : JoinRequestRepository {
@@ -51,10 +53,15 @@ class FakeJoinRequestRepository(
 
     override suspend fun respond(requestId: String, accept: Boolean): Result<Unit> {
         delay(latencyMillis)
-        if (requests.value.none { it.id == requestId && it.status == JoinRequestStatus.PENDING }) {
-            return Result.failure(IllegalStateException("La solicitud ya no está pendiente"))
-        }
+        val request = requests.value.firstOrNull { it.id == requestId }
+            ?: return Result.failure(NoSuchElementException("No existe"))
         val status = if (accept) JoinRequestStatus.ACCEPTED else JoinRequestStatus.REJECTED
+        if (request.status == status) return Result.success(Unit)
+        if (request.status != JoinRequestStatus.PENDING) return Result.failure(IllegalStateException("Ya no está pendiente"))
+        if (accept && matchRepository != null) {
+            val joined = matchRepository.joinMatch(request.matchId, request.userId)
+            if (joined.isFailure) return joined
+        }
         requests.update { list -> list.map { if (it.id == requestId) it.copy(status = status) else it } }
         return Result.success(Unit)
     }

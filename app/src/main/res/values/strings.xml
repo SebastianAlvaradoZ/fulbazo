@@ -418,4 +418,6 @@
     <string name="account_delete_unavailable">La eliminación de cuenta todavía no está habilitada.</string>
     <string name="account_delete_password">No se pudo confirmar tu contraseña.</string>
     <string name="account_network_error">No se pudo conectar. Comprueba tu conexión e inténtalo de nuevo.</string>
+    <string name="participation_closed">Este partido ya no admite jugadores.</string>
+    <string name="participation_permission">No tienes permiso para cambiar esta participación.</string>
 </resources>

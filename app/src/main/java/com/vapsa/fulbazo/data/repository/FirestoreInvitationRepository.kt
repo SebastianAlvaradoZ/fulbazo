@@ -63,8 +63,20 @@ class FirestoreInvitationRepository @Inject constructor(
 
     override suspend fun respond(invitationId: String, accept: Boolean): Result<Unit> = writer.write(TAG) {
         val status = if (accept) InvitationStatus.ACCEPTED else InvitationStatus.DECLINED
-        invitations.document(invitationId).update("estado", status.name).await()
-    }
+        firestore.runTransaction<Unit> { tx ->
+            val ref = invitations.document(invitationId)
+            val invite = tx.get(ref)
+            val current = invite.getString("estado")
+            if (current == status.name) return@runTransaction
+            check(current == InvitationStatus.PENDING.name) { "La respuesta ya no está pendiente" }
+            if (accept) {
+                val matchRef = firestore.collection(Collections.MATCHES).document(requireNotNull(invite.getString("partidoId")))
+                tx.addParticipant(matchRef, requireNotNull(invite.getString("paraId")))
+            }
+            tx.update(ref, "estado", status.name)
+            Unit
+        }.await()
+    }.mapParticipationError()
 
     private companion object {
         const val TAG = "FirestoreInvitations"

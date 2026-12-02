@@ -3,6 +3,7 @@ package com.vapsa.fulbazo.data.repository
 import com.vapsa.fulbazo.domain.model.InvitationStatus
 import com.vapsa.fulbazo.domain.model.MatchInvitation
 import com.vapsa.fulbazo.domain.repository.InvitationRepository
+import com.vapsa.fulbazo.domain.repository.MatchRepository
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,6 +17,7 @@ import java.util.UUID
  * teléfono; con Firebase llegarán a otros dispositivos con notificaciones push.
  */
 class FakeInvitationRepository(
+    private val matchRepository: MatchRepository? = null,
     private val latencyMillis: Long = 400,
     private val now: () -> LocalDateTime = { LocalDateTime.now() },
 ) : InvitationRepository {
@@ -46,10 +48,15 @@ class FakeInvitationRepository(
 
     override suspend fun respond(invitationId: String, accept: Boolean): Result<Unit> {
         delay(latencyMillis)
-        if (invitations.value.none { it.id == invitationId }) {
-            return Result.failure(NoSuchElementException("La invitación no existe"))
-        }
+        val invitation = invitations.value.firstOrNull { it.id == invitationId }
+            ?: return Result.failure(NoSuchElementException("No existe"))
         val status = if (accept) InvitationStatus.ACCEPTED else InvitationStatus.DECLINED
+        if (invitation.status == status) return Result.success(Unit)
+        if (invitation.status != InvitationStatus.PENDING) return Result.failure(IllegalStateException("Ya no está pendiente"))
+        if (accept && matchRepository != null) {
+            val joined = matchRepository.joinMatch(invitation.matchId, invitation.toUserId)
+            if (joined.isFailure) return joined
+        }
         invitations.update { list -> list.map { if (it.id == invitationId) it.copy(status = status) else it } }
         return Result.success(Unit)
     }

@@ -1,5 +1,9 @@
 package com.vapsa.fulbazo.ui.match.detail
 
+import com.vapsa.fulbazo.domain.repository.MatchFullException
+import com.vapsa.fulbazo.domain.repository.MatchClosedException
+import com.vapsa.fulbazo.domain.repository.NoConnectionException
+import com.vapsa.fulbazo.domain.repository.ParticipationPermissionException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vapsa.fulbazo.domain.model.JoinRequestStatus
@@ -135,20 +139,18 @@ class MatchDetailViewModel(
     fun respondToRequest(requestId: String, accept: Boolean) {
         val state = uiState.value
         if (state.role != ViewerRole.HOST || requestId in busyRequestIds.value) return
-        val playerId = state.pendingRequests.firstOrNull { it.requestId == requestId }?.player?.id ?: return
+        if (state.pendingRequests.none { it.requestId == requestId }) return
 
         busyRequestIds.update { it + requestId }
         viewModelScope.launch {
-            if (accept) {
-                val joined = matchRepository.joinMatch(matchId, playerId)
-                if (joined.isFailure) {
-                    error.value = MatchDetailError.MATCH_FULL
-                    busyRequestIds.update { it - requestId }
-                    return@launch
-                }
-            }
-            if (joinRequestRepository.respond(requestId, accept).isFailure) {
-                error.value = MatchDetailError.FAILED
+            val result = joinRequestRepository.respond(requestId, accept)
+            error.value = when (result.exceptionOrNull()) {
+                null -> null
+                is MatchFullException -> MatchDetailError.MATCH_FULL
+                is MatchClosedException -> MatchDetailError.CLOSED
+                is NoConnectionException -> MatchDetailError.NETWORK
+                is ParticipationPermissionException -> MatchDetailError.PERMISSION
+                else -> MatchDetailError.FAILED
             }
             busyRequestIds.update { it - requestId }
         }

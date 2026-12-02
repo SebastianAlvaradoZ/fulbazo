@@ -1,5 +1,9 @@
 package com.vapsa.fulbazo.ui.invitations
 
+import com.vapsa.fulbazo.domain.repository.MatchFullException
+import com.vapsa.fulbazo.domain.repository.MatchClosedException
+import com.vapsa.fulbazo.domain.repository.NoConnectionException
+import com.vapsa.fulbazo.domain.repository.ParticipationPermissionException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vapsa.fulbazo.domain.model.InvitationStatus
@@ -30,7 +34,7 @@ data class InvitationItem(
     val match: MatchItem?,
 )
 
-enum class InvitationActionError { MATCH_FULL, FAILED }
+enum class InvitationActionError { MATCH_FULL, CLOSED, NETWORK, PERMISSION, FAILED }
 
 data class InvitationsUiState(
     val isLoading: Boolean = true,
@@ -92,22 +96,18 @@ class InvitationsViewModel @Inject constructor(
 
     /** Aceptar une al jugador al partido; si está lleno, la invitación sigue pendiente. */
     fun respond(invitationId: String, accept: Boolean) {
-        val user = userId ?: return
-        if (invitationId in busyIds.value) return
-        val matchId = uiState.value.pending.firstOrNull { it.invitationId == invitationId }?.match?.matchId
-
+        if (userId == null || invitationId in busyIds.value) return
         busyIds.update { it + invitationId }
         viewModelScope.launch {
-            if (accept) {
-                val joined = matchId?.let { matchRepository.joinMatch(it, user) }
-                if (joined == null || joined.isFailure) {
-                    actionError.value = InvitationActionError.MATCH_FULL
-                    busyIds.update { it - invitationId }
-                    return@launch
-                }
-            }
             val result = invitationRepository.respond(invitationId, accept)
-            if (result.isFailure) actionError.value = InvitationActionError.FAILED
+            actionError.value = when (result.exceptionOrNull()) {
+                null -> null
+                is MatchFullException -> InvitationActionError.MATCH_FULL
+                is MatchClosedException -> InvitationActionError.CLOSED
+                is NoConnectionException -> InvitationActionError.NETWORK
+                is ParticipationPermissionException -> InvitationActionError.PERMISSION
+                else -> InvitationActionError.FAILED
+            }
             busyIds.update { it - invitationId }
         }
     }

@@ -116,7 +116,7 @@ class FakeMatchRepository(
         val match = matches.value.firstOrNull { it.id == matchId }
             ?: return Result.failure(NoSuchElementException("El partido no existe"))
         if (userId in match.playerIds) return Result.success(Unit)
-        if (match.spotsLeft == 0) return Result.failure(IllegalStateException("El partido está lleno"))
+        if (match.spotsLeft == 0) return Result.failure(com.vapsa.fulbazo.domain.repository.MatchFullException())
 
         matches.update { list ->
             list.map {

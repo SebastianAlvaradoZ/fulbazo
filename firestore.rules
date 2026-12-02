@@ -21,8 +21,18 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/partidos/$(matchId)).data;
     }
 
-    function invitationExists(invitationId) {
-      return exists(/databases/$(database)/documents/invitaciones/$(invitationId));
+    function pendingAcceptance(collection, id) {
+      let path = /databases/$(database)/documents/$(collection)/$(id);
+      return exists(path) && get(path).data.estado == 'PENDING'
+        && getAfter(path).data.estado == 'ACCEPTED';
+    }
+
+    function matchAfter(matchId) {
+      return getAfter(/databases/$(database)/documents/partidos/$(matchId)).data;
+    }
+
+    function upcoming(match) {
+      return match.estado in ['OPEN', 'FULL'] && match.fechaHora > request.time;
     }
 
     function commentData(commentId) {
@@ -84,27 +94,38 @@ service cloud.firestore {
         && request.resource.data.estado == 'OPEN'
         && request.resource.data.cupos is int
         && request.resource.data.cupos >= 2 && request.resource.data.cupos <= 22
+        && request.resource.data.fechaHora is timestamp
+        && request.resource.data.fechaHora > request.time
         && request.resource.data.descripcion.size() <= 200;
 
-      // Solo cambian los jugadores (y el estado), sin pasarse de los cupos:
-      // - el anfitrión agrega a quien aceptó o saca jugadores;
-      // - un jugador invitado se agrega a sí mismo;
-      // - un jugador (que no es el anfitrión) sale del partido.
-      allow update: if signedIn()
-        && onlyChanges(['jugadores', 'estado'])
-        && request.resource.data.jugadores.size() <= resource.data.cupos
-        && (
-          uid() == resource.data.anfitrionId
-          || (
-            request.resource.data.jugadores.toSet() == resource.data.jugadores.toSet().union([uid()].toSet())
-            && request.resource.data.jugadores.size() == resource.data.jugadores.size() + 1
-            && invitationExists(matchId + '_' + uid())
-          )
-          || (
-            uid() != resource.data.anfitrionId
-            && request.resource.data.jugadores.toSet() == resource.data.jugadores.toSet().difference([uid()].toSet())
-          )
-        );
+      function rosterStateValid() {
+        let players = request.resource.data.jugadores;
+        return players.size() <= resource.data.cupos
+          && players.size() == players.toSet().size()
+          && resource.data.anfitrionId in players
+          && request.resource.data.estado == (players.size() == resource.data.cupos ? 'FULL' : 'OPEN');
+      }
+
+      function authorizedAddition() {
+        let current = resource.data.jugadores;
+        let next = request.resource.data.jugadores;
+        let added = next[next.size() - 1];
+        let id = matchId + '_' + added;
+        return next == current.concat([added])
+          && ((uid() == resource.data.anfitrionId && pendingAcceptance('solicitudes', id))
+            || (uid() == added && pendingAcceptance('invitaciones', id)));
+      }
+
+      function authorizedRemoval() {
+        let current = resource.data.jugadores.toSet();
+        let next = request.resource.data.jugadores.toSet();
+        return next.size() == current.size() - 1 && current.hasAll(next)
+          && (uid() == resource.data.anfitrionId || next == current.difference([uid()].toSet()));
+      }
+
+      allow update: if signedIn() && upcoming(resource.data)
+        && onlyChanges(['jugadores', 'estado']) && rosterStateValid()
+        && (authorizedAddition() || authorizedRemoval());
 
       allow delete: if false;
     }
@@ -117,12 +138,17 @@ service cloud.firestore {
         && request.resource.data.usuarioId == uid()
         && requestId == request.resource.data.partidoId + '_' + uid()
         && request.resource.data.estado == 'PENDING'
+        && upcoming(matchData(request.resource.data.partidoId))
         && request.resource.data.anfitrionId == matchData(request.resource.data.partidoId).anfitrionId;
 
       allow update: if signedIn() && (
         // El jugador vuelve a enviar una solicitud rechazada.
         (
           resource.data.usuarioId == uid()
+          && resource.data.estado in ['REJECTED', 'ACCEPTED']
+          && upcoming(matchData(resource.data.partidoId))
+          && !(uid() in matchData(resource.data.partidoId).jugadores)
+          && onlyChanges(['estado', 'creadaEn'])
           && request.resource.data.estado == 'PENDING'
           && request.resource.data.usuarioId == resource.data.usuarioId
           && request.resource.data.partidoId == resource.data.partidoId
@@ -133,7 +159,9 @@ service cloud.firestore {
           resource.data.anfitrionId == uid()
           && resource.data.estado == 'PENDING'
           && onlyChanges(['estado'])
-          && request.resource.data.estado in ['ACCEPTED', 'REJECTED']
+          && (request.resource.data.estado == 'REJECTED'
+            || (request.resource.data.estado == 'ACCEPTED' && upcoming(matchData(resource.data.partidoId))
+              && resource.data.usuarioId in matchAfter(resource.data.partidoId).jugadores))
         )
       );
 
@@ -156,13 +184,17 @@ service cloud.firestore {
         && request.resource.data.deId == uid()
         && invitationId == request.resource.data.partidoId + '_' + request.resource.data.paraId
         && request.resource.data.estado == 'PENDING'
+        && upcoming(matchData(request.resource.data.partidoId))
         && uid() in matchData(request.resource.data.partidoId).jugadores;
 
       // El invitado acepta o rechaza.
       allow update: if signedIn()
         && resource.data.paraId == uid()
         && onlyChanges(['estado'])
-        && request.resource.data.estado in ['ACCEPTED', 'DECLINED'];
+        && resource.data.estado == 'PENDING'
+        && (request.resource.data.estado == 'DECLINED'
+          || (request.resource.data.estado == 'ACCEPTED' && upcoming(matchData(resource.data.partidoId))
+            && uid() in matchAfter(resource.data.partidoId).jugadores));
 
       allow delete: if false;
     }

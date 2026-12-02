@@ -29,7 +29,7 @@ class MatchDetailViewModelTest {
 
     private val authRepository = FakeAuthRepository(latencyMillis = 0)
     private val matchRepository = FakeMatchRepository(latencyMillis = 0)
-    private val joinRequestRepository = FakeJoinRequestRepository(latencyMillis = 0)
+    private val joinRequestRepository = FakeJoinRequestRepository(matchRepository = matchRepository, latencyMillis = 0)
 
     private suspend fun TestScope.viewModel(matchId: String): MatchDetailViewModel {
         authRepository.login("demo@fulbazo.com", "demo123")

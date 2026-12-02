@@ -84,11 +84,11 @@ object FakeRepositoryModule {
 
     @Provides
     @Singleton
-    fun provideInvitationRepository(): InvitationRepository = FakeInvitationRepository()
+    fun provideInvitationRepository(matches: MatchRepository): InvitationRepository = FakeInvitationRepository(matchRepository = matches)
 
     @Provides
     @Singleton
-    fun provideJoinRequestRepository(): JoinRequestRepository = FakeJoinRequestRepository()
+    fun provideJoinRequestRepository(matches: MatchRepository): JoinRequestRepository = FakeJoinRequestRepository(matchRepository = matches)
 
     @Provides
     @Singleton

@@ -92,6 +92,9 @@ fun MatchDetailRoute(
         val error = uiState.error ?: return@LaunchedEffect
         val text = when (error) {
             MatchDetailError.MATCH_FULL -> context.getString(R.string.match_detail_full_note)
+            MatchDetailError.CLOSED -> context.getString(R.string.participation_closed)
+            MatchDetailError.NETWORK -> context.getString(R.string.error_network)
+            MatchDetailError.PERMISSION -> context.getString(R.string.participation_permission)
             MatchDetailError.FAILED -> context.getString(R.string.generic_error)
         }
         snackbarHostState.showSnackbar(text)
