@@ -14,6 +14,9 @@ sealed interface AuthResult {
 enum class AuthError {
     INVALID_CREDENTIALS,
     ACCOUNT_DELETION_PENDING,
+
+    /** La cuenta se eliminó (o quedó a medio eliminar y se terminó de borrar). */
+    ACCOUNT_DELETED,
     EMAIL_ALREADY_IN_USE,
     NICKNAME_ALREADY_IN_USE,
     NETWORK,

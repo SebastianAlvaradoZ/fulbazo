@@ -413,9 +413,8 @@
     <string name="map_no_filtered_matches_title">Sin partidos en esta losa</string>
     <string name="map_saved_courts_title">Mostrando losas guardadas</string>
     <string name="account_delete">Eliminar cuenta</string>
-    <string name="account_delete_warning">Esta acción afecta tu perfil y tu participación en partidos. Introduce tu contraseña para confirmar la solicitud. Si se acepta, se cerrará tu sesión.</string>
-    <string name="account_delete_request">Solicitar eliminación</string>
-    <string name="account_delete_unavailable">La eliminación de cuenta todavía no está habilitada.</string>
+    <string name="account_delete_warning">Se borrarán tus datos personales, amigos, grupos, solicitudes e invitaciones, y se cancelarán los partidos que organizas. En el historial de otros jugadores aparecerás como "Jugador eliminado". No se puede deshacer. Escribe tu contraseña para confirmar.</string>
+    <string name="account_delete_request">Eliminar mi cuenta</string>
     <string name="account_delete_password">No se pudo confirmar tu contraseña.</string>
     <string name="account_network_error">No se pudo conectar. Comprueba tu conexión e inténtalo de nuevo.</string>
     <string name="participation_closed">Este partido ya no admite jugadores.</string>
@@ -435,9 +434,9 @@
     <string name="match_reschedule_time">Nueva hora</string>
     <string name="match_reschedule_future">Elige una fecha y hora futuras.</string>
     <string name="match_rescheduled">Partido reprogramado.</string>
-    <string name="account_delete_received">Solicitud de eliminación recibida. Cerramos tu sesión mientras se procesa.</string>
+    <string name="account_deleted">Tu cuenta fue eliminada.</string>
+    <string name="account_deleted_login">Esta cuenta fue eliminada.</string>
     <string name="account_delete_pending">Tu solicitud de eliminación está en proceso.</string>
-    <string name="account_delete_history">La cuenta tiene historial que requiere revisión. No se eliminaron tus datos.</string>
 
     <!-- Amigos -->
     <string name="friends_section_friends">Amigos</string>

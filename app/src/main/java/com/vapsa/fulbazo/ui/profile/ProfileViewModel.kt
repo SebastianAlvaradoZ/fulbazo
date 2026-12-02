@@ -41,17 +41,12 @@ class ProfileViewModel @Inject constructor(
     /** `true` después de cerrar sesión: la vista vuelve al Login. */
     val loggedOut: StateFlow<Boolean> = _loggedOut.asStateFlow()
 
-    private val _deletionAvailable = MutableStateFlow(false)
-    val deletionAvailable = _deletionAvailable.asStateFlow()
-
-    init {
-        viewModelScope.launch { _deletionAvailable.value = authRepository.isAccountDeletionAvailable() }
-    }
-
     private val _deleting = MutableStateFlow(false)
     val deleting = _deleting.asStateFlow()
-    private val _deletionRequested = MutableStateFlow(false)
-    val deletionRequested = _deletionRequested.asStateFlow()
+    private val _accountDeleted = MutableStateFlow(false)
+
+    /** `true` después de eliminar la cuenta: la vista avisa y vuelve al Login. */
+    val accountDeleted = _accountDeleted.asStateFlow()
     private val _deletionError = MutableStateFlow<AccountDeletionResult?>(null)
     val deletionError = _deletionError.asStateFlow()
 
@@ -62,9 +57,9 @@ class ProfileViewModel @Inject constructor(
         clearDeletionError()
         viewModelScope.launch {
             try {
-                val result = authRepository.requestAccountDeletion(password)
-                if (result == AccountDeletionResult.REQUESTED) {
-                    _deletionRequested.value = true
+                val result = authRepository.deleteAccount(password)
+                if (result == AccountDeletionResult.DELETED) {
+                    _accountDeleted.value = true
                     closeSession()
                 } else {
                     _deletionError.value = result

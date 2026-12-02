@@ -11,6 +11,9 @@ import kotlinx.coroutines.flow.callbackFlow
 import java.time.LocalDateTime
 import java.time.ZoneId
 
+/** Marca de una cuenta eliminada en `usuarios/{uid}` (el perfil queda como "Jugador eliminado"). */
+const val DELETED_FIELD = "eliminado"
+
 /** Nombres de las colecciones de Firestore (ver `firestore.rules`). */
 object Collections {
     const val USERS = "usuarios"

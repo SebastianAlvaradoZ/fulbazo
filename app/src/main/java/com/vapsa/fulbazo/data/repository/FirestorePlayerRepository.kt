@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
+import com.vapsa.fulbazo.data.remote.DELETED_FIELD
 
 /**
  * Directorio de jugadores: la parte pública de `usuarios/{uid}`. Los datos
@@ -35,7 +36,7 @@ class FirestorePlayerRepository @Inject constructor(
         val text = query.trim()
         if (text.isEmpty()) return emptyList()
         return observePlayers().first().values
-            .filter { it.id != excludeUserId && it.nickname.contains(text, ignoreCase = true) }
+            .filter { it.id != excludeUserId && !it.isDeleted && it.nickname.contains(text, ignoreCase = true) }
             .sortedBy { it.nickname.lowercase() }
     }
 }
@@ -49,5 +50,6 @@ internal fun DocumentSnapshot.toPlayerSummary(): PlayerSummary? {
         fullName = listOfNotNull(getString("nombre"), getString("apellido")).joinToString(" "),
         district = getString("distrito").orEmpty(),
         photoUri = getString("foto"),
+        isDeleted = getBoolean(DELETED_FIELD) == true,
     )
 }
