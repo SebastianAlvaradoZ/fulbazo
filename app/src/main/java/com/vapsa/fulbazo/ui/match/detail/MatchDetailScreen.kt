@@ -78,6 +78,7 @@ import com.vapsa.fulbazo.ui.reviews.RequestAiSummary
 import com.vapsa.fulbazo.ui.theme.OnBrand
 import com.vapsa.fulbazo.ui.theme.Spacing
 import com.vapsa.fulbazo.ui.theme.brandGradient
+import com.vapsa.fulbazo.ui.components.SkeletonLayout
 
 @Composable
 fun MatchDetailRoute(
@@ -288,7 +289,7 @@ fun MatchDetailScreen(
         }
         PhaseCrossfade(phase) { current ->
             when (current) {
-                ScreenPhase.LOADING -> LoadingState(contentModifier)
+                ScreenPhase.LOADING -> LoadingState(contentModifier, SkeletonLayout.DETAIL)
                 ScreenPhase.ERROR -> ErrorState(stringResource(R.string.match_detail_load_error), contentModifier)
                 ScreenPhase.EMPTY -> EmptyState(
                     stringResource(R.string.match_detail_not_found),

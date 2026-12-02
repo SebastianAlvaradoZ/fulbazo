@@ -72,6 +72,7 @@ import com.vapsa.fulbazo.ui.stats.labelRes
 import com.vapsa.fulbazo.ui.theme.OnBrand
 import com.vapsa.fulbazo.ui.theme.Spacing
 import com.vapsa.fulbazo.ui.theme.brandGradient
+import com.vapsa.fulbazo.ui.components.SkeletonLayout
 
 @Composable
 fun PlayerProfileRoute(
@@ -169,7 +170,7 @@ fun PlayerProfileScreen(
         }
         PhaseCrossfade(phase) { current ->
             when (current) {
-                ScreenPhase.LOADING -> LoadingState(contentModifier)
+                ScreenPhase.LOADING -> LoadingState(contentModifier, SkeletonLayout.PROFILE)
                 ScreenPhase.ERROR -> ErrorState(
                     stringResource(R.string.player_load_error),
                     contentModifier,

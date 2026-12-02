@@ -54,6 +54,7 @@ import com.vapsa.fulbazo.ui.components.EmptyState
 import com.vapsa.fulbazo.ui.components.FormTextField
 import com.vapsa.fulbazo.ui.components.LoadingState
 import com.vapsa.fulbazo.ui.components.UserAvatar
+import com.vapsa.fulbazo.ui.components.SkeletonLayout
 
 @Composable
 fun GroupEditorRoute(
@@ -126,7 +127,7 @@ fun GroupEditorScreen(
         },
     ) { innerPadding ->
         if (uiState.isLoading) {
-            LoadingState(Modifier.fillMaxSize().padding(innerPadding))
+            LoadingState(Modifier.fillMaxSize().padding(innerPadding), SkeletonLayout.ROWS)
             return@Scaffold
         }
         Column(

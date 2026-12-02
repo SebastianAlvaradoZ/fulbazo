@@ -65,6 +65,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import androidx.compose.ui.res.pluralStringResource
 import com.vapsa.fulbazo.ui.theme.brandGradient
+import com.vapsa.fulbazo.ui.components.SkeletonLayout
 
 /** Hasta cuántos días adelante se puede programar un partido. */
 private const val MAX_DAYS_AHEAD = 60L
@@ -152,6 +153,7 @@ fun CreateMatchScreen(
                 Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
+                SkeletonLayout.FORM,
             )
             return@Scaffold
         }

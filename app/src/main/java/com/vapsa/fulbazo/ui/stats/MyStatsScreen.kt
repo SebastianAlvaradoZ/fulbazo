@@ -3,7 +3,6 @@ package com.vapsa.fulbazo.ui.stats
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -53,6 +52,8 @@ import com.vapsa.fulbazo.domain.model.GoalkeeperSkill
 import com.vapsa.fulbazo.domain.model.Position
 import com.vapsa.fulbazo.ui.components.SkillSlider
 import com.vapsa.fulbazo.ui.theme.FulbazoTheme
+import com.vapsa.fulbazo.ui.components.SkeletonLayout
+import com.vapsa.fulbazo.ui.components.LoadingState
 
 @Composable
 fun MyStatsRoute(
@@ -132,9 +133,7 @@ fun MyStatsScreen(
             .fillMaxSize()
             .padding(innerPadding)
         when {
-            uiState.isLoading -> Box(contentModifier, contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
+            uiState.isLoading -> LoadingState(contentModifier, SkeletonLayout.FORM)
             uiState.loadFailed -> LoadError(onRetry = actions.onRetry, modifier = contentModifier)
             else -> StatsForm(uiState = uiState, actions = actions, modifier = contentModifier)
         }

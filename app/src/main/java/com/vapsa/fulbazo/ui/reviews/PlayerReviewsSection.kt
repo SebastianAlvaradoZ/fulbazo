@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -38,6 +37,7 @@ import com.vapsa.fulbazo.domain.ai.PlayerReviewSummarizer
 import com.vapsa.fulbazo.ui.components.UserAvatar
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import com.vapsa.fulbazo.ui.components.SkeletonParagraph
 
 const val AI_SUMMARY_TAG = "ai_summary"
 
@@ -118,10 +118,10 @@ fun AiSummaryCard(
             }
             AnimatedContent(targetState = state, label = "ai-summary") { current ->
                 when (current) {
-                    AiSummaryState.Loading -> Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                        Spacer(Modifier.width(8.dp))
+                    // Mientras Gemini escribe: el aviso y líneas con brillo donde irá el resumen.
+                    AiSummaryState.Loading -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.ai_summary_loading), style = MaterialTheme.typography.bodyMedium)
+                        SkeletonParagraph(lines = 3)
                     }
                     AiSummaryState.NotEnough -> Text(
                         stringResource(R.string.ai_summary_not_enough, PlayerReviewSummarizer.MIN_COMMENTS),

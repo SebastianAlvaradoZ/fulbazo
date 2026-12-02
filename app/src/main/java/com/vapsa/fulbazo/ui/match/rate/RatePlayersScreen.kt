@@ -60,6 +60,7 @@ import com.vapsa.fulbazo.ui.components.SkillSlider
 import com.vapsa.fulbazo.ui.components.UserAvatar
 import com.vapsa.fulbazo.ui.match.MatchCard
 import com.vapsa.fulbazo.ui.stats.labelRes
+import com.vapsa.fulbazo.ui.components.SkeletonLayout
 
 @Composable
 fun RatePlayersRoute(
@@ -137,7 +138,7 @@ fun RatePlayersScreen(
             .padding(innerPadding)
         val match = uiState.match
         when {
-            uiState.isLoading -> LoadingState(contentModifier)
+            uiState.isLoading -> LoadingState(contentModifier, SkeletonLayout.ROWS)
             uiState.loadFailed -> ErrorState(stringResource(R.string.rate_load_error), contentModifier)
             uiState.notFound -> EmptyState(stringResource(R.string.rate_not_found), contentModifier)
             uiState.notAllowed || match == null -> EmptyState(stringResource(R.string.rate_not_allowed), contentModifier)
