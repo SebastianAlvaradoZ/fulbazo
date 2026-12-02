@@ -29,6 +29,11 @@ class FakeInvitationRepository(
             list.filter { it.toUserId == userId }.sortedByDescending { it.createdAt }
         }
 
+    override fun observeSent(userId: String): Flow<List<MatchInvitation>> =
+        invitations.map { list ->
+            list.filter { it.fromUserId == userId }.sortedByDescending { it.createdAt }
+        }
+
     override suspend fun sendInvitations(
         matchId: String,
         fromUserId: String,

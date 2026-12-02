@@ -7,6 +7,7 @@ import com.vapsa.fulbazo.domain.repository.ParticipationPermissionException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vapsa.fulbazo.domain.model.JoinRequestStatus
+import com.vapsa.fulbazo.domain.model.MatchStatus
 import com.vapsa.fulbazo.domain.repository.AuthRepository
 import com.vapsa.fulbazo.domain.repository.CourtRepository
 import com.vapsa.fulbazo.domain.repository.JoinRequestRepository
@@ -83,15 +84,17 @@ class MatchDetailViewModel(
             myRequest?.status == JoinRequestStatus.REJECTED -> ViewerRole.REQUEST_REJECTED
             else -> ViewerRole.NONE
         }
+        val finished = match.isFinishedAt(now())
+        val visibleMatch = if (finished) match.copy(status = MatchStatus.FINISHED) else match
         MatchDetailUiState(
             isLoading = false,
-            match = match.toItem(courts.associateBy { it.id }, players, userId),
+            match = visibleMatch.toItem(courts.associateBy { it.id }, players, userId),
             // El anfitrión siempre aparece primero.
             players = match.playerIds
                 .sortedByDescending { it == match.hostId }
                 .mapNotNull { id -> players[id]?.let { PlayerItem(it, isHost = id == match.hostId) } },
             role = role,
-            isFinished = match.isFinishedAt(now()),
+            isFinished = finished,
             isOpenForActions = match.canJoin(now()),
             myPendingRequestId = myRequest?.takeIf { it.status == JoinRequestStatus.PENDING }?.id,
             pendingRequests = if (role == ViewerRole.HOST) {

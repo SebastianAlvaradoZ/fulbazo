@@ -113,7 +113,10 @@ class MyMatchesViewModel(
                     },
                 history = past
                     .sortedByDescending { it.dateTime }
-                    .map { it.toItem(courtsById, players, userId) },
+                    .map { match ->
+                        val visibleMatch = if (match.isFinishedAt(now())) match.copy(status = MatchStatus.FINISHED) else match
+                        visibleMatch.toItem(courtsById, players, userId)
+                    },
             )
         }.catch { emit(MyMatchesUiState(isLoading = false, loadFailed = true)) }
     }
