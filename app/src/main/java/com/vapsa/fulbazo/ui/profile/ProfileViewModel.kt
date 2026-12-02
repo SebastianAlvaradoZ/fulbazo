@@ -43,6 +43,8 @@ class ProfileViewModel @Inject constructor(
 
     private val _deleting = MutableStateFlow(false)
     val deleting = _deleting.asStateFlow()
+    private val _deletionRequested = MutableStateFlow(false)
+    val deletionRequested = _deletionRequested.asStateFlow()
     private val _deletionError = MutableStateFlow<AccountDeletionResult?>(null)
     val deletionError = _deletionError.asStateFlow()
 
@@ -54,8 +56,12 @@ class ProfileViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val result = authRepository.requestAccountDeletion(password)
-                if (result == AccountDeletionResult.REQUESTED) logout()
-                else _deletionError.value = result
+                if (result == AccountDeletionResult.REQUESTED) {
+                    _deletionRequested.value = true
+                    closeSession()
+                } else {
+                    _deletionError.value = result
+                }
             } finally {
                 _deleting.value = false
             }
@@ -63,10 +69,12 @@ class ProfileViewModel @Inject constructor(
     }
 
     fun logout() {
-        viewModelScope.launch {
-            authRepository.logout()
-            _loggedOut.value = true
-        }
+        viewModelScope.launch { closeSession() }
+    }
+
+    private suspend fun closeSession() {
+        authRepository.logout()
+        _loggedOut.value = true
     }
 
     /** Se actualiza solo cuando cambian el usuario o sus estadísticas. */

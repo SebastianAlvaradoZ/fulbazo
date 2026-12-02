@@ -1,5 +1,7 @@
 package com.vapsa.fulbazo.ui.profile
 
+import android.widget.Toast
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,7 +32,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -60,11 +64,19 @@ fun ProfileRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val loggedOut by viewModel.loggedOut.collectAsStateWithLifecycle()
 
+    val deletionRequested by viewModel.deletionRequested.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val deleting by viewModel.deleting.collectAsStateWithLifecycle()
     val deletionError by viewModel.deletionError.collectAsStateWithLifecycle()
     var confirmDeletion by remember { mutableStateOf(false) }
 
-    LaunchedEffect(loggedOut) { if (loggedOut) onLoggedOut() }
+    LaunchedEffect(loggedOut, deletionRequested) {
+        if (!loggedOut) return@LaunchedEffect
+        if (deletionRequested) {
+            Toast.makeText(context, R.string.account_delete_received, Toast.LENGTH_LONG).show()
+        }
+        onLoggedOut()
+    }
 
     ProfileScreen(
         uiState = uiState,
@@ -91,6 +103,7 @@ fun ProfileRoute(
                         onValueChange = { password = it },
                         label = { Text(stringResource(R.string.auth_password)) },
                         visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         singleLine = true,
                         enabled = !deleting,
                     )

@@ -435,4 +435,5 @@
     <string name="match_reschedule_time">Nueva hora</string>
     <string name="match_reschedule_future">Elige una fecha y hora futuras.</string>
     <string name="match_rescheduled">Partido reprogramado.</string>
+    <string name="account_delete_received">Solicitud de eliminación recibida. Cerramos tu sesión mientras se procesa.</string>
 </resources>

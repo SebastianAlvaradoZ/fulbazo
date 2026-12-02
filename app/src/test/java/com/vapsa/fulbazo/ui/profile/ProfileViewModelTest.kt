@@ -47,12 +47,14 @@ class ProfileViewModelTest {
         viewModel.requestDeletion("incorrecta")
         advanceUntilIdle()
         assertEquals(AccountDeletionResult.INVALID_PASSWORD, viewModel.deletionError.value)
+        assertFalse(viewModel.deletionRequested.value)
         assertFalse(viewModel.loggedOut.value)
         assertNotNull(fake.currentUser.value)
 
         viewModel.requestDeletion("confirmacion")
         advanceUntilIdle()
         assertNull(viewModel.deletionError.value)
+        assertTrue(viewModel.deletionRequested.value)
         assertNull(fake.currentUser.value)
         assertTrue(viewModel.loggedOut.value)
     }
