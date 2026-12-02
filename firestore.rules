@@ -31,14 +31,14 @@ service cloud.firestore {
       return getAfter(/databases/$(database)/documents/partidos/$(matchId)).data;
     }
 
-    function upcoming(match) {
-      return match.estado in ['OPEN', 'FULL'] && match.fechaHora > request.time;
+    function upcoming(game) {
+      return game.estado in ['OPEN', 'FULL'] && game.fechaHora > request.time;
     }
 
-    function matchFinished(match) {
+    function matchFinished(game) {
       // La duración debe coincidir con Match.DEFAULT_DURATION_MINUTES.
-      return match.estado == 'FINISHED'
-        || (match.estado != 'CANCELLED' && request.time >= match.fechaHora + duration.value(90, 'm'));
+      return game.estado == 'FINISHED'
+        || (game.estado != 'CANCELLED' && request.time >= game.fechaHora + duration.value(90, 'm'));
     }
 
     function validScore(value) {
@@ -83,6 +83,7 @@ service cloud.firestore {
     match /usuarios/{userId} {
       allow read: if signedIn();
       allow create, update: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(['nombre', 'apellido', 'apodo', 'apodoMinusculas', 'distrito', 'foto'])
         && request.resource.data.apodo is string
         && request.resource.data.apodoMinusculas == request.resource.data.apodo.lower()
         // Foto comprimida dentro del documento (máx. ~300 KB).
@@ -91,7 +92,9 @@ service cloud.firestore {
 
       // Celular, correo y fecha de nacimiento: solo los ve su dueño.
       match /privado/{docId} {
-        allow read, write: if isOwner(userId);
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && docId == 'datos'
+          && request.resource.data.keys().hasOnly(['celular', 'correo', 'fechaNacimiento']);
       }
     }
 
