@@ -23,6 +23,7 @@ import com.vapsa.fulbazo.ui.navigation.LaunchTarget
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import java.util.Collections
@@ -52,11 +53,15 @@ class InvitationNotifier @Inject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     suspend fun run() {
         createChannel()
-        authRepository.currentUser
-            .flatMapLatest { user ->
-                if (user == null) flowOf(emptyList()) else invitationRepository.observeReceived(user.id)
+        authRepository.observeSessionUserId()
+            .flatMapLatest { userId ->
+                val manager = appContext.getSystemService(android.app.NotificationManager::class.java)
+                manager.activeNotifications
+                    .filter { it.notification.channelId == CHANNEL_ID && (userId == null || it.tag != notificationTag(userId)) }
+                    .forEach { manager.cancel(it.tag, it.id) }
+                if (userId == null) flowOf(emptyList()) else invitationRepository.observeReceived(userId)
             }
-            .collect { invitations ->
+            .collectLatest { invitations ->
                 invitations
                     .filter { it.status == InvitationStatus.PENDING && notifiedIds.add(it.id) }
                     .forEach { notify(it) }
@@ -69,7 +74,8 @@ class InvitationNotifier @Inject constructor(
         val host = playerRepository.observePlayers().first()[invitation.fromUserId]?.nickname
             ?: invitation.fromUserId
         val match = matchRepository.observeMatches().first().firstOrNull { it.id == invitation.matchId }
-        val court = match?.let { m -> courtRepository.observeCourts().first().firstOrNull { it.id == m.courtId } }
+        if (match == null || match.status == com.vapsa.fulbazo.domain.model.MatchStatus.CANCELLED) return
+        val court = courtRepository.observeCourts().first().firstOrNull { it.id == match.courtId }
 
         val pendingIntent = PendingIntent.getActivity(
             appContext,
@@ -82,7 +88,7 @@ class InvitationNotifier @Inject constructor(
             .setSmallIcon(R.drawable.ic_notifications)
             .setContentTitle(appContext.getString(R.string.notification_invitation_title, host))
             .setContentText(
-                if (match != null && court != null) {
+                if (court != null) {
                     appContext.getString(
                         R.string.notification_invitation_text,
                         court.name,
@@ -100,8 +106,13 @@ class InvitationNotifier @Inject constructor(
 
         // El permiso se comprobó en canPostNotifications().
         @Suppress("MissingPermission")
-        NotificationManagerCompat.from(appContext).notify(invitation.id.hashCode(), notification)
+        if (authRepository.observeSessionUserId().first() == invitation.toUserId) {
+            NotificationManagerCompat.from(appContext)
+                .notify(notificationTag(invitation.toUserId), invitation.id.hashCode(), notification)
+        }
     }
+
+    private fun notificationTag(userId: String) = "invitation:$userId"
 
     private fun canPostNotifications(): Boolean {
         val permissionGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||

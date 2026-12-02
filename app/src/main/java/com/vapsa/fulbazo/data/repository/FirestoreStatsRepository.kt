@@ -66,8 +66,8 @@ class FirestoreStatsRepository @Inject constructor(
         }
 
     override fun observeRatingsBy(raterId: String, matchId: String): Flow<List<PlayerRating>> =
-        ratings.whereEqualTo("evaluadorId", raterId).snapshotFlow().map { snapshot ->
-            snapshot.documents.mapNotNull { it.toRating() }.filter { it.matchId == matchId }
+        ratings.whereEqualTo("evaluadorId", raterId).whereEqualTo("partidoId", matchId).snapshotFlow().map { snapshot ->
+            snapshot.documents.mapNotNull { it.toRating() }
         }
 
     override suspend fun submitRating(rating: PlayerRating): Result<Unit> {

@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.retryWhen
@@ -86,7 +87,11 @@ class NextMatchUpdater(
             if (online) {
                 withTimeoutOrNull(refreshWindowMillis) { states().conflate().collect { save(it) } }
             } else {
-                store.current()?.let { store.save(it.at(now())) }
+                val accountId = authRepository.observeSessionUserId().first()
+                val cached = store.current()
+                if (cached != null && accountId != null && cached.accountId == accountId) {
+                    store.save(cached.at(now()))
+                } else store.save(NextMatchState.SignedOut)
             }
             true
         } catch (e: CancellationException) {
@@ -107,6 +112,9 @@ class NextMatchUpdater(
                 invitationRepository.observeReceived(userId),
             ) { matches, courts, invitations ->
                 buildNextMatchState(userId, matches, courts, invitations, now())
+            }.onStart {
+                val cached = store.current()
+                if (cached?.signedIn == true && cached.accountId != userId) emit(NextMatchState.SignedOut)
             }
         }
     }
@@ -120,7 +128,7 @@ class NextMatchUpdater(
 
     /** Sin red los datos son los guardados: se conserva la hora del último dato real. */
     private suspend fun save(state: NextMatchState) {
-        val updatedAt = if (connectivity.isOnline.value) now() else store.current()?.updatedAt
+        val updatedAt = if (connectivity.isOnline.value) now() else store.current()?.takeIf { it.accountId == state.accountId }?.updatedAt
         store.save(if (state.signedIn) state.copy(updatedAt = updatedAt) else state)
     }
 

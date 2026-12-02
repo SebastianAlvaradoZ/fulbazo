@@ -138,7 +138,7 @@ class PlayerProfileViewModel(
                 community = stats.community,
                 relation = relation,
                 incomingRequestId = incoming?.id,
-                matchesTogether = matches.count { myId != null && myId in it.playerIds && playerId in it.playerIds },
+                matchesTogether = matches.count { myId != null && myId in it.playerIds && playerId in it.playerIds && it.isFinishedAt(now()) },
                 invitableMatches = matches
                     .filter {
                         it.hostId == myId &&
