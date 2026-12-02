@@ -412,4 +412,10 @@
     <string name="map_no_matches_title">Aún no hay partidos próximos</string>
     <string name="map_no_filtered_matches_title">Sin partidos en esta losa</string>
     <string name="map_saved_courts_title">Mostrando losas guardadas</string>
+    <string name="account_delete">Eliminar cuenta</string>
+    <string name="account_delete_warning">Esta acción afecta tu perfil y tu participación en partidos. Introduce tu contraseña para confirmar la solicitud. Si se acepta, se cerrará tu sesión.</string>
+    <string name="account_delete_request">Solicitar eliminación</string>
+    <string name="account_delete_unavailable">La eliminación de cuenta todavía no está habilitada.</string>
+    <string name="account_delete_password">No se pudo confirmar tu contraseña.</string>
+    <string name="account_network_error">No se pudo conectar. Comprueba tu conexión e inténtalo de nuevo.</string>
 </resources>

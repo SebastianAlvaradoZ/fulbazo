@@ -17,6 +17,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -24,11 +25,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -57,6 +60,10 @@ fun ProfileRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val loggedOut by viewModel.loggedOut.collectAsStateWithLifecycle()
 
+    val deleting by viewModel.deleting.collectAsStateWithLifecycle()
+    val deletionError by viewModel.deletionError.collectAsStateWithLifecycle()
+    var confirmDeletion by remember { mutableStateOf(false) }
+
     LaunchedEffect(loggedOut) { if (loggedOut) onLoggedOut() }
 
     ProfileScreen(
@@ -64,8 +71,52 @@ fun ProfileRoute(
         onEditStats = onEditStats,
         onEditProfile = onEditProfile,
         onLogout = viewModel::logout,
+        onDeleteAccount = { confirmDeletion = true },
         modifier = modifier,
     )
+    if (confirmDeletion && !loggedOut) {
+        var password by remember { mutableStateOf("") }
+        val dismiss = {
+            confirmDeletion = false
+            viewModel.clearDeletionError()
+        }
+        AlertDialog(
+            onDismissRequest = { if (!deleting) dismiss() },
+            title = { Text(stringResource(R.string.account_delete)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.account_delete_warning))
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = { password = it },
+                        label = { Text(stringResource(R.string.auth_password)) },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true,
+                        enabled = !deleting,
+                    )
+                    if (deleting) CircularProgressIndicator()
+                    deletionError?.let {
+                        val message = when (it) {
+                            com.vapsa.fulbazo.domain.repository.AccountDeletionResult.UNAVAILABLE -> R.string.account_delete_unavailable
+                            com.vapsa.fulbazo.domain.repository.AccountDeletionResult.INVALID_PASSWORD -> R.string.account_delete_password
+                            com.vapsa.fulbazo.domain.repository.AccountDeletionResult.NETWORK -> R.string.account_network_error
+                            else -> R.string.generic_error
+                        }
+                        Text(stringResource(message), color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = password.isNotBlank() && !deleting,
+                    onClick = { viewModel.requestDeletion(password); password = "" },
+                ) { Text(stringResource(R.string.account_delete_request)) }
+            },
+            dismissButton = {
+                TextButton(onClick = dismiss, enabled = !deleting) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
 }
 
 @Composable
@@ -75,6 +126,7 @@ fun ProfileScreen(
     modifier: Modifier = Modifier,
     onEditProfile: () -> Unit = {},
     onLogout: () -> Unit = {},
+    onDeleteAccount: () -> Unit = {},
 ) {
     var confirmLogout by rememberSaveable { mutableStateOf(false) }
     val user = uiState.user
@@ -124,6 +176,10 @@ fun ProfileScreen(
         ) {
             Text(stringResource(R.string.profile_logout))
         }
+        TextButton(
+            onClick = onDeleteAccount,
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+        ) { Text(stringResource(R.string.account_delete)) }
         }
     }
 

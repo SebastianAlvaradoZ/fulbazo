@@ -290,6 +290,21 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Solo Admin SDK puede habilitar el servicio o procesar solicitudes.
+    match /configuracion/eliminarCuenta {
+      allow get: if signedIn();
+    }
+
+    match /solicitudesBorrado/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && get(/databases/$(database)/documents/configuracion/eliminarCuenta).data.habilitado == true
+        && request.time.toMillis() - request.auth.token.auth_time * 1000 <= 300000
+        && request.resource.data.keys().hasOnly(['estado', 'creadaEn'])
+        && request.resource.data.estado == 'PENDING'
+        && request.resource.data.creadaEn == request.time;
+    }
+
     // Todo lo demás queda cerrado.
     match /{document=**} {
       allow read, write: if false;

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vapsa.fulbazo.domain.model.PlayerProfile
 import com.vapsa.fulbazo.domain.model.User
+import com.vapsa.fulbazo.domain.repository.AccountDeletionResult
 import com.vapsa.fulbazo.domain.repository.AuthRepository
 import com.vapsa.fulbazo.domain.repository.StatsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -39,6 +40,27 @@ class ProfileViewModel @Inject constructor(
 
     /** `true` después de cerrar sesión: la vista vuelve al Login. */
     val loggedOut: StateFlow<Boolean> = _loggedOut.asStateFlow()
+
+    private val _deleting = MutableStateFlow(false)
+    val deleting = _deleting.asStateFlow()
+    private val _deletionError = MutableStateFlow<AccountDeletionResult?>(null)
+    val deletionError = _deletionError.asStateFlow()
+
+    fun clearDeletionError() { _deletionError.value = null }
+
+    fun requestDeletion(password: String) {
+        if (password.isBlank() || !_deleting.compareAndSet(false, true)) return
+        clearDeletionError()
+        viewModelScope.launch {
+            try {
+                val result = authRepository.requestAccountDeletion(password)
+                if (result == AccountDeletionResult.REQUESTED) logout()
+                else _deletionError.value = result
+            } finally {
+                _deleting.value = false
+            }
+        }
+    }
 
     fun logout() {
         viewModelScope.launch {

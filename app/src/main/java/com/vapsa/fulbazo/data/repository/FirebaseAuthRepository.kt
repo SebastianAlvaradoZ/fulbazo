@@ -2,6 +2,7 @@ package com.vapsa.fulbazo.data.repository
 
 import android.util.Log
 import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
@@ -18,6 +19,8 @@ import com.vapsa.fulbazo.domain.model.AuthResult
 import com.vapsa.fulbazo.domain.model.NewUser
 import com.vapsa.fulbazo.domain.model.ProfileUpdate
 import com.vapsa.fulbazo.domain.model.User
+import com.vapsa.fulbazo.data.remote.FirestoreWriter
+import com.vapsa.fulbazo.domain.repository.AccountDeletionResult
 import com.vapsa.fulbazo.domain.repository.AuthRepository
 import com.vapsa.fulbazo.domain.repository.ConnectivityMonitor
 import kotlinx.coroutines.CancellationException
@@ -46,6 +49,7 @@ class FirebaseAuthRepository @Inject constructor(
     private val firestore: FirebaseFirestore,
     private val photoEncoder: ProfilePhotoEncoder,
     private val connectivity: ConnectivityMonitor,
+    private val writer: FirestoreWriter,
 ) : AuthRepository {
 
     private val users get() = firestore.collection(USERS)
@@ -175,6 +179,43 @@ class FirebaseAuthRepository @Inject constructor(
         if (!saved) return AuthResult.Failure(AuthError.NICKNAME_ALREADY_IN_USE)
         _currentUser.value = updated
         AuthResult.Success(updated)
+    }
+
+    override suspend fun requestPasswordReset(email: String): Result<Unit> = writer.write(TAG) {
+        try {
+            auth.sendPasswordResetEmail(email).await()
+        } catch (_: FirebaseAuthInvalidUserException) {
+            // La respuesta no debe revelar si el correo está registrado.
+        }
+    }
+
+    override suspend fun requestAccountDeletion(password: String): AccountDeletionResult {
+        val account = auth.currentUser ?: return AccountDeletionResult.FAILED
+        val email = account.email ?: return AccountDeletionResult.FAILED
+        val request = firestore.collection("solicitudesBorrado").document(account.uid)
+        val result = writer.write(TAG) {
+            if (request.get(Source.SERVER).await().exists()) return@write AccountDeletionResult.REQUESTED
+            val service = firestore.collection("configuracion").document("eliminarCuenta")
+            if (service.get(Source.SERVER).await().getBoolean("habilitado") != true) {
+                return@write AccountDeletionResult.UNAVAILABLE
+            }
+            account.reauthenticate(EmailAuthProvider.getCredential(email, password)).await()
+            account.getIdToken(true).await()
+            firestore.runTransaction<Unit> { tx ->
+                if (!tx.get(request).exists()) {
+                    tx.set(request, mapOf("estado" to "PENDING", "creadaEn" to FieldValue.serverTimestamp()))
+                }
+            }.await()
+            AccountDeletionResult.REQUESTED
+        }
+        return result.getOrElse { error ->
+            when (error) {
+                is FirebaseAuthInvalidCredentialsException -> AccountDeletionResult.INVALID_PASSWORD
+                is FirebaseNetworkException, is com.vapsa.fulbazo.domain.repository.NoConnectionException ->
+                    AccountDeletionResult.NETWORK
+                else -> AccountDeletionResult.FAILED
+            }
+        }
     }
 
     override suspend fun logout() {
