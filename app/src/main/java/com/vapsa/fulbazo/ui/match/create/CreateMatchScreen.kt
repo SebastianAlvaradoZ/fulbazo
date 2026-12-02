@@ -45,7 +45,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
@@ -64,6 +63,8 @@ import com.vapsa.fulbazo.ui.components.TimeField
 import com.vapsa.fulbazo.ui.match.labelRes
 import java.time.LocalDate
 import java.time.LocalTime
+import androidx.compose.ui.res.pluralStringResource
+import com.vapsa.fulbazo.ui.theme.brandGradient
 
 /** Hasta cuántos días adelante se puede programar un partido. */
 private const val MAX_DAYS_AHEAD = 60L
@@ -169,7 +170,7 @@ fun CreateMatchScreen(
         ) {
             CreateMatchBanner()
 
-            MatchFormSection("01", "Lugar y horario") {
+            MatchFormSection("01", stringResource(R.string.create_match_section_place)) {
                 DropdownField(
                     selected = uiState.selectedCourt,
                     options = uiState.courts,
@@ -215,7 +216,7 @@ fun CreateMatchScreen(
                 }
             }
 
-            MatchFormSection("02", "Configura tu equipo") {
+            MatchFormSection("02", stringResource(R.string.create_match_section_team)) {
                 SectionTitle(stringResource(R.string.create_match_slots))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -238,7 +239,7 @@ fun CreateMatchScreen(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
                         )
-                        Text("Jugadores en total", style = MaterialTheme.typography.labelMedium)
+                        Text(stringResource(R.string.create_match_total_players), style = MaterialTheme.typography.labelMedium)
                     }
                     FilledTonalIconButton(
                         onClick = { actions.onSlotsChange(uiState.slots + 1) },
@@ -263,7 +264,7 @@ fun CreateMatchScreen(
                 }
             }
 
-            MatchFormSection("03", "Detalles del encuentro") {
+            MatchFormSection("03", stringResource(R.string.create_match_section_details)) {
                 OutlinedTextField(
                     value = uiState.description,
                     onValueChange = actions.onDescriptionChange,
@@ -286,7 +287,7 @@ fun CreateMatchScreen(
                 )
             }
 
-            MatchFormSection("04", "Invita a tu comunidad") {
+            MatchFormSection("04", stringResource(R.string.create_match_section_invite)) {
                 InviteSection(uiState = uiState, actions = actions, enabled = enabled)
             }
 
@@ -371,7 +372,7 @@ private fun CreateMatchBanner() {
     Box(
         modifier = Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
-            .background(Brush.horizontalGradient(listOf(Color(0xFF174B2A), Color(0xFF2E7D32)))),
+            .background(brandGradient()),
     ) {
         Canvas(Modifier.matchParentSize()) {
             val ink = Color.White.copy(alpha = 0.17f)
@@ -389,9 +390,9 @@ private fun CreateMatchBanner() {
         }
         Column(Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("¡Arma tu próximo partido!", style = MaterialTheme.typography.titleLarge,
+            Text(stringResource(R.string.create_match_banner_title), style = MaterialTheme.typography.titleLarge,
                 color = Color.White, fontWeight = FontWeight.Bold)
-            Text("Organiza tu equipo y sal a la cancha.",
+            Text(stringResource(R.string.create_match_banner_subtitle),
                 style = MaterialTheme.typography.bodySmall, color = Color.White)
             Text(stringResource(R.string.create_match_host_note),
                 modifier = Modifier.clip(RoundedCornerShape(8.dp))
@@ -455,7 +456,7 @@ private fun SlotsPreview(slots: Int) {
                 }
             }
         }
-        Text("1 anfitrión + ${slots - 1} cupos disponibles",
+        Text(pluralStringResource(R.plurals.create_match_slots_summary, slots - 1, slots - 1),
             style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
     }
 }

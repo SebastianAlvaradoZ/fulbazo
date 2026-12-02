@@ -136,7 +136,7 @@ fun InvitationsScreen(
                         item {
                             OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
                                 Icon(painterResource(R.drawable.ic_arrow_back), null, Modifier.size(18.dp))
-                                Text("Volver", modifier = Modifier.padding(start = 8.dp))
+                                Text(stringResource(R.string.action_back), modifier = Modifier.padding(start = 8.dp))
                             }
                         }
                     }
@@ -257,8 +257,8 @@ private fun InvitationSummary(pending: Int) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Tus invitaciones", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text("Acepta el reto y vuelve a la cancha.", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.invitations_banner_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.invitations_banner_subtitle), style = MaterialTheme.typography.bodyMedium)
                 }
                 Icon(painterResource(R.drawable.ic_notifications), null, Modifier.size(36.dp))
             }
@@ -272,7 +272,7 @@ private fun InvitationSummary(pending: Int) {
                     horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Icon(painterResource(R.drawable.ic_notifications), null, Modifier.size(22.dp))
                     Text(pending.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Text("Invitaciones pendientes", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.invitations_pending_label), style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
@@ -289,8 +289,8 @@ private fun InvitationHint() {
         shape = RoundedCornerShape(16.dp),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Prepárate para jugar", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Text("Aquí aparecerán las invitaciones a partidos que recibas de tus amigos.",
+            Text(stringResource(R.string.invitations_hint_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.invitations_hint_text),
                 style = MaterialTheme.typography.bodyMedium)
         }
     }

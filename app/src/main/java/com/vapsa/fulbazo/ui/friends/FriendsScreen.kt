@@ -47,7 +47,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
@@ -66,6 +65,8 @@ import com.vapsa.fulbazo.ui.components.EmptyState
 import com.vapsa.fulbazo.ui.components.FulbazoCard
 import com.vapsa.fulbazo.ui.components.LoadingState
 import com.vapsa.fulbazo.ui.components.UserAvatar
+import androidx.compose.ui.res.pluralStringResource
+import com.vapsa.fulbazo.ui.theme.brandGradient
 
 @Composable
 fun FriendsRoute(
@@ -142,11 +143,11 @@ fun FriendsScreen(
                         .selectableGroup(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    CommunitySection("Amigos", uiState.friends.size, R.drawable.ic_group,
+                    CommunitySection(stringResource(R.string.friends_section_friends), uiState.friends.size, R.drawable.ic_group,
                         selectedTab == 0, { selectedTab = 0 }, Modifier.weight(1f))
-                    CommunitySection("Solicitudes", uiState.incomingRequests.size, R.drawable.ic_person_add,
-                        selectedTab == 1, { selectedTab = 1 }, Modifier.weight(1f))
-                    CommunitySection("Grupos", uiState.groups.size, R.drawable.ic_group,
+                    CommunitySection(stringResource(R.string.friends_section_requests), uiState.incomingRequests.size, R.drawable.ic_person_add,
+                        selectedTab == 1, { selectedTab = 1 }, Modifier.weight(1f), highlightPending = true)
+                    CommunitySection(stringResource(R.string.friends_section_groups), uiState.groups.size, R.drawable.ic_group,
                         selectedTab == 2, { selectedTab = 2 }, Modifier.weight(1f))
                 }
                 Box(Modifier.fillMaxWidth().weight(1f)) {
@@ -167,7 +168,7 @@ private fun CommunityBanner(modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(20.dp)
     Box(
         modifier.fillMaxWidth().clip(shape).background(
-            Brush.horizontalGradient(listOf(Color(0xFF174B2A), Color(0xFF2E7D32)))
+            brandGradient()
         ),
     ) {
         Canvas(Modifier.matchParentSize()) {
@@ -185,9 +186,9 @@ private fun CommunityBanner(modifier: Modifier = Modifier) {
                 Size(w * .24f, h * .52f), style = Stroke(stroke))
         }
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Mi comunidad", style = MaterialTheme.typography.headlineSmall,
+            Text(stringResource(R.string.friends_banner_title), style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold, color = Color.White)
-            Text("Encuentra compañeros de juego y forma tu equipo.",
+            Text(stringResource(R.string.friends_banner_subtitle),
                 style = MaterialTheme.typography.bodySmall, color = Color.White)
         }
     }
@@ -201,10 +202,12 @@ private fun CommunitySection(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Resalta en naranja el contador cuando hay pendientes (solicitudes). */
+    highlightPending: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(16.dp)
-    val accent = if (label == "Solicitudes" && count > 0 && !selected) colors.tertiary else colors.primary
+    val accent = if (highlightPending && count > 0 && !selected) colors.tertiary else colors.primary
     Column(
         modifier = modifier.clip(shape)
             .background(if (selected) colors.primaryContainer else colors.surface)
@@ -289,7 +292,7 @@ private fun FriendsList(uiState: FriendsUiState, actions: FriendsActions, onSear
                 Button(onClick = onSearch, modifier = Modifier.fillMaxWidth()) {
                     Icon(painterResource(R.drawable.ic_search), null, Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Buscar jugadores")
+                    Text(stringResource(R.string.friends_search_players))
                 }
             }
         }
@@ -362,18 +365,19 @@ private fun RequestsList(uiState: FriendsUiState, actions: FriendsActions) {
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(
-                            when (count) {
-                                0 -> "Estás al día"
-                                1 -> "Tienes 1 solicitud pendiente"
-                                else -> "Tienes $count solicitudes pendientes"
+                            if (count == 0) {
+                                stringResource(R.string.friends_requests_none)
+                            } else {
+                                pluralStringResource(R.plurals.friends_requests_pending, count, count)
                             },
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = colors.onPrimaryContainer,
                         )
                         Text(
-                            if (count == 0) "Las nuevas solicitudes aparecerán aquí."
-                            else "Revisa sus perfiles y decide a quién agregar.",
+                            stringResource(
+                                if (count == 0) R.string.friends_requests_hint_empty else R.string.friends_requests_hint,
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.onPrimaryContainer,
                         )
@@ -436,7 +440,7 @@ private fun RequestsList(uiState: FriendsUiState, actions: FriendsActions) {
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                             contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
                         ) {
-                            Text("Ver perfil", style = MaterialTheme.typography.labelMedium,
+                            Text(stringResource(R.string.friends_view_profile), style = MaterialTheme.typography.labelMedium,
                                 textAlign = TextAlign.Center)
                         }
                         TextButton(
@@ -450,7 +454,7 @@ private fun RequestsList(uiState: FriendsUiState, actions: FriendsActions) {
                         }
                     }
                     if (busy) {
-                        Text("Procesando solicitud…", modifier = Modifier.fillMaxWidth(),
+                        Text(stringResource(R.string.friends_request_processing), modifier = Modifier.fillMaxWidth(),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
                     }
@@ -489,7 +493,7 @@ private fun GroupsList(uiState: FriendsUiState, actions: FriendsActions) {
                         Icon(painterResource(R.drawable.ic_group), null,
                             modifier = Modifier.size(28.dp), tint = colors.onPrimaryContainer)
                         Text(
-                            "Reúne a tus amigos en un grupo para invitarlos a partidos más fácilmente.",
+                            stringResource(R.string.friends_groups_hint),
                             modifier = Modifier.weight(1f),
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.onPrimaryContainer,
@@ -527,7 +531,7 @@ private fun GroupsList(uiState: FriendsUiState, actions: FriendsActions) {
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        Text("Editar grupo", style = MaterialTheme.typography.labelMedium,
+                        Text(stringResource(R.string.friends_edit_group), style = MaterialTheme.typography.labelMedium,
                             color = colors.primary, fontWeight = FontWeight.SemiBold)
                     }
                     Text("›", style = MaterialTheme.typography.headlineSmall, color = colors.primary)
@@ -556,13 +560,13 @@ private fun PlayerLazyList(
                 ) {
                     Row(
                         modifier = Modifier.weight(1f).clickable(
-                            onClickLabel = "Ver perfil de ${player.nickname}",
+                            onClickLabel = stringResource(R.string.friends_view_profile_of, player.nickname),
                             role = Role.Button,
                             onClick = { onOpenPlayer(player.id) },
                         ),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        PlayerRow(player, subtitle = "${player.fullName} · ${player.district}",
+                        PlayerRow(player, subtitle = stringResource(R.string.friends_player_subtitle, player.fullName, player.district),
                             modifier = Modifier.weight(1f))
                         Spacer(Modifier.width(6.dp))
                         val profileColor = MaterialTheme.colorScheme.primary

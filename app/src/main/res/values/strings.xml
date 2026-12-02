@@ -438,4 +438,89 @@
     <string name="account_delete_received">Solicitud de eliminación recibida. Cerramos tu sesión mientras se procesa.</string>
     <string name="account_delete_pending">Tu solicitud de eliminación está en proceso.</string>
     <string name="account_delete_history">La cuenta tiene historial que requiere revisión. No se eliminaron tus datos.</string>
+
+    <!-- Amigos -->
+    <string name="friends_section_friends">Amigos</string>
+    <string name="friends_section_requests">Solicitudes</string>
+    <string name="friends_section_groups">Grupos</string>
+    <string name="friends_banner_title">Mi comunidad</string>
+    <string name="friends_banner_subtitle">Encuentra compañeros de juego y forma tu equipo.</string>
+    <string name="friends_search_players">Buscar jugadores</string>
+    <string name="friends_requests_none">Estás al día</string>
+    <plurals name="friends_requests_pending">
+        <item quantity="one">Tienes %1$d solicitud pendiente</item>
+        <item quantity="other">Tienes %1$d solicitudes pendientes</item>
+    </plurals>
+    <string name="friends_requests_hint_empty">Las nuevas solicitudes aparecerán aquí.</string>
+    <string name="friends_requests_hint">Revisa sus perfiles y decide a quién agregar.</string>
+    <string name="friends_view_profile">Ver perfil</string>
+    <string name="friends_view_profile_of">Ver perfil de %1$s</string>
+    <string name="friends_request_processing">Procesando solicitud…</string>
+    <string name="friends_groups_hint">Reúne a tus amigos en un grupo para invitarlos a partidos más fácilmente.</string>
+    <string name="friends_edit_group">Editar grupo</string>
+    <string name="friends_player_subtitle">%1$s · %2$s</string>
+
+    <!-- Editor de grupos -->
+    <string name="group_step_name">1. Nombre del grupo</string>
+    <string name="group_name_hint">Elige un nombre para reconocer a tus compañeros.</string>
+    <string name="group_name_counter">%1$d / %2$d</string>
+    <string name="group_step_members">2. %1$s</string>
+    <string name="group_selected_of">%1$d de %2$d</string>
+    <string name="group_members_hint">Selecciona a los amigos que formarán parte del grupo.</string>
+    <string name="group_back_to_friends">Volver a Amigos</string>
+    <string name="group_banner_new">Forma tu equipo</string>
+    <string name="group_banner_edit">Tu equipo</string>
+    <string name="group_banner_subtitle">Reúne a tus compañeros para organizar partidos.</string>
+    <string name="group_selected_count">Integrantes seleccionados: %1$d</string>
+
+    <!-- Bandeja de invitaciones -->
+    <string name="invitations_banner_title">Tus invitaciones</string>
+    <string name="invitations_banner_subtitle">Acepta el reto y vuelve a la cancha.</string>
+    <string name="invitations_pending_label">Invitaciones pendientes</string>
+    <string name="invitations_hint_title">Prepárate para jugar</string>
+    <string name="invitations_hint_text">Aquí aparecerán las invitaciones a partidos que recibas de tus amigos.</string>
+
+    <!-- Crear partido -->
+    <string name="create_match_section_place">Lugar y horario</string>
+    <string name="create_match_section_team">Configura tu equipo</string>
+    <string name="create_match_section_details">Detalles del encuentro</string>
+    <string name="create_match_section_invite">Invita a tu comunidad</string>
+    <string name="create_match_total_players">Jugadores en total</string>
+    <string name="create_match_banner_title">¡Arma tu próximo partido!</string>
+    <string name="create_match_banner_subtitle">Organiza tu equipo y sal a la cancha.</string>
+    <plurals name="create_match_slots_summary">
+        <item quantity="one">1 anfitrión + %1$d cupo disponible</item>
+        <item quantity="other">1 anfitrión + %1$d cupos disponibles</item>
+    </plurals>
+
+    <!-- Mis partidos -->
+    <string name="my_matches_banner_title">Mis partidos</string>
+    <string name="my_matches_banner_subtitle">Tu actividad dentro de la cancha</string>
+    <string name="my_matches_stat_upcoming">Próximos</string>
+    <string name="my_matches_stat_requests">Solicitudes</string>
+    <string name="my_matches_stat_history">Historial</string>
+    <string name="my_matches_weekly_title">Actividad semanal</string>
+    <plurals name="my_matches_weekly_count">
+        <item quantity="one">%1$d partido</item>
+        <item quantity="other">%1$d partidos</item>
+    </plurals>
+    <string name="my_matches_weekly_hint">Partidos del historial de lunes a domingo.</string>
+    <string name="my_matches_upcoming_title">Próximos encuentros</string>
+    <string-array name="my_matches_weekdays">
+        <item>Lun</item>
+        <item>Mar</item>
+        <item>Mié</item>
+        <item>Jue</item>
+        <item>Vie</item>
+        <item>Sáb</item>
+        <item>Dom</item>
+    </string-array>
+
+    <!-- Recordatorio una hora antes del partido -->
+    <string name="reminder_title">¡Tu partido está por comenzar!</string>
+    <string name="reminder_text">Tienes un partido en %1$s a las %2$s.</string>
+    <string name="reminder_text_long">Tienes un partido en %1$s a las %2$s. ¡Prepárate para jugar!</string>
+    <string name="reminder_court_fallback">tu losa deportiva</string>
+    <string name="reminder_channel_name">Recordatorios de partidos</string>
+    <string name="reminder_channel_description">Avisos de tus próximos encuentros deportivos</string>
 </resources>

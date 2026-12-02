@@ -60,6 +60,8 @@ import com.vapsa.fulbazo.ui.match.MatchItem
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringArrayResource
 
 @Composable
 fun MyMatchesRoute(
@@ -186,12 +188,12 @@ private fun ActivitySummary(state: MyMatchesUiState) {
                 drawRect(lineColor, Offset(left + pitchW * 0.83f, h * 0.28f), Size(pitchW * 0.17f, h * 0.44f), style = stroke)
             }
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Mis partidos", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text("Tu actividad dentro de la cancha", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.my_matches_banner_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.my_matches_banner_subtitle), style = MaterialTheme.typography.bodySmall)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatTile("Próximos", state.upcoming.size, MatchGlyph.CALENDAR, Modifier.weight(1f))
-                    StatTile("Solicitudes", state.pendingRequestsCount, MatchGlyph.PEOPLE, Modifier.weight(1f))
-                    StatTile("Historial", state.history.size, MatchGlyph.HISTORY, Modifier.weight(1f))
+                    StatTile(stringResource(R.string.my_matches_stat_upcoming), state.upcoming.size, MatchGlyph.CALENDAR, Modifier.weight(1f))
+                    StatTile(stringResource(R.string.my_matches_stat_requests), state.pendingRequestsCount, MatchGlyph.PEOPLE, Modifier.weight(1f))
+                    StatTile(stringResource(R.string.my_matches_stat_history), state.history.size, MatchGlyph.HISTORY, Modifier.weight(1f))
                 }
             }
         }
@@ -226,7 +228,7 @@ private fun WeeklyActivity(history: List<MatchItem>) {
         }
     }
     val maximum = counts.maxOrNull()?.coerceAtLeast(1) ?: 1
-    val days = listOf("Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom")
+    val days = stringArrayResource(R.array.my_matches_weekdays)
     val colors = MaterialTheme.colorScheme
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -236,8 +238,8 @@ private fun WeeklyActivity(history: List<MatchItem>) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 SportGlyph(MatchGlyph.CHART, colors.primary, Modifier.size(20.dp))
-                Text("Actividad semanal", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                Text("${counts.sum()} partidos", style = MaterialTheme.typography.labelMedium, color = colors.primary)
+                Text(stringResource(R.string.my_matches_weekly_title), modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(pluralStringResource(R.plurals.my_matches_weekly_count, counts.sum(), counts.sum()), style = MaterialTheme.typography.labelMedium, color = colors.primary)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 counts.forEachIndexed { index, count ->
@@ -254,7 +256,7 @@ private fun WeeklyActivity(history: List<MatchItem>) {
                     }
                 }
             }
-            Text("Partidos del historial de lunes a domingo.", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+            Text(stringResource(R.string.my_matches_weekly_hint), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
         }
     }
 }
@@ -287,7 +289,7 @@ private fun LazyListScope.upcomingTab(uiState: MyMatchesUiState, actions: MyMatc
         return
     }
     item(key = "upcoming_title") {
-        Text("Próximos encuentros", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.my_matches_upcoming_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
     }
     // Se conserva MatchCard para aprovechar las mejoras integradas de Patrick y Alim.
     items(uiState.upcoming, key = { it.matchId }) { match ->
