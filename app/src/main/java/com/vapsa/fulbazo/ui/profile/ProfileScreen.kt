@@ -64,17 +64,16 @@ fun ProfileRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val loggedOut by viewModel.loggedOut.collectAsStateWithLifecycle()
 
-    val deletionRequested by viewModel.deletionRequested.collectAsStateWithLifecycle()
+    val accountDeleted by viewModel.accountDeleted.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val deletionAvailable by viewModel.deletionAvailable.collectAsStateWithLifecycle()
     val deleting by viewModel.deleting.collectAsStateWithLifecycle()
     val deletionError by viewModel.deletionError.collectAsStateWithLifecycle()
     var confirmDeletion by remember { mutableStateOf(false) }
 
-    LaunchedEffect(loggedOut, deletionRequested) {
+    LaunchedEffect(loggedOut, accountDeleted) {
         if (!loggedOut) return@LaunchedEffect
-        if (deletionRequested) {
-            Toast.makeText(context, R.string.account_delete_received, Toast.LENGTH_LONG).show()
+        if (accountDeleted) {
+            Toast.makeText(context, R.string.account_deleted, Toast.LENGTH_LONG).show()
         }
         onLoggedOut()
     }
@@ -84,7 +83,7 @@ fun ProfileRoute(
         onEditStats = onEditStats,
         onEditProfile = onEditProfile,
         onLogout = viewModel::logout,
-        onDeleteAccount = if (deletionAvailable) ({ confirmDeletion = true }) else null,
+        onDeleteAccount = { confirmDeletion = true },
         modifier = modifier,
     )
     if (confirmDeletion && !loggedOut) {
@@ -111,8 +110,6 @@ fun ProfileRoute(
                     if (deleting) CircularProgressIndicator()
                     deletionError?.let {
                         val message = when (it) {
-                            com.vapsa.fulbazo.domain.repository.AccountDeletionResult.BLOCKED_HISTORY -> R.string.account_delete_history
-                            com.vapsa.fulbazo.domain.repository.AccountDeletionResult.UNAVAILABLE -> R.string.account_delete_unavailable
                             com.vapsa.fulbazo.domain.repository.AccountDeletionResult.INVALID_PASSWORD -> R.string.account_delete_password
                             com.vapsa.fulbazo.domain.repository.AccountDeletionResult.NETWORK -> R.string.account_network_error
                             else -> R.string.generic_error

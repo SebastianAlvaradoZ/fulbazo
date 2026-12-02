@@ -36,6 +36,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
+import com.google.firebase.Timestamp
+import com.google.firebase.firestore.WriteBatch
+import com.vapsa.fulbazo.data.remote.DELETED_FIELD
 
 /**
  * Autenticación con Firebase Auth (correo y contraseña). El perfil público del
@@ -111,6 +114,13 @@ class FirebaseAuthRepository @Inject constructor(
         if (deletionStatus(uid) in setOf("PENDING", "CLEANING", "DONE")) {
             logout()
             return AuthResult.Failure(AuthError.ACCOUNT_DELETION_PENDING)
+        }
+        // Una eliminación que se cortó antes de borrar la cuenta: se termina ahora,
+        // porque se acaba de iniciar sesión (Firebase lo exige para borrar).
+        if (users.document(uid).get().await().getBoolean(DELETED_FIELD) == true) {
+            runCatching { auth.currentUser?.delete()?.await() }
+            logout()
+            return AuthResult.Failure(AuthError.ACCOUNT_DELETED)
         }
         val user = loadUser(uid)
             // Cuenta sin perfil (p. ej. si el registro se cortó a la mitad).
@@ -207,42 +217,106 @@ class FirebaseAuthRepository @Inject constructor(
         if (error.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) null else throw error
     }
 
-    override suspend fun isAccountDeletionAvailable(): Boolean =
-        writer.write(TAG) {
-            val service = firestore.collection("configuracion").document("eliminarCuenta").get(Source.SERVER).await()
-            service.getBoolean("habilitado") == true && service.getString("politica") == "solo-sin-historial-v1"
-        }.getOrDefault(false)
-
-    override suspend fun requestAccountDeletion(password: String): AccountDeletionResult {
+    /**
+     * Eliminación hecha desde la app (sin Cloud Functions), en pasos que se pueden
+     * repetir: si algo falla a la mitad, volver a intentarlo termina el trabajo.
+     */
+    override suspend fun deleteAccount(password: String): AccountDeletionResult {
         val account = auth.currentUser ?: return AccountDeletionResult.FAILED
         val email = account.email ?: return AccountDeletionResult.FAILED
-        val request = firestore.collection("solicitudesBorrado").document(account.uid)
-        val result = writer.write(TAG) {
-            when (deletionStatus(account.uid)) {
-                "BLOCKED_HISTORY" -> return@write AccountDeletionResult.BLOCKED_HISTORY
-                "BLOCKED_POLICY" -> return@write AccountDeletionResult.UNAVAILABLE
-                "PENDING", "CLEANING", "DONE" -> return@write AccountDeletionResult.REQUESTED
-            }
-            if (!isAccountDeletionAvailable()) {
-                return@write AccountDeletionResult.UNAVAILABLE
-            }
-            account.reauthenticate(EmailAuthProvider.getCredential(email, password)).await()
-            account.getIdToken(true).await()
-            firestore.runTransaction<Unit> { tx ->
-                if (!tx.get(request).exists()) {
-                    tx.set(request, mapOf("estado" to "PENDING", "creadaEn" to FieldValue.serverTimestamp()))
-                }
-            }.await()
-            AccountDeletionResult.REQUESTED
+        val uid = account.uid
+        val nickname = _currentUser.value?.nickname
+        val steps = listOf<suspend () -> Unit>(
+            // Firebase solo permite borrar una cuenta con un inicio de sesión reciente.
+            { account.reauthenticate(EmailAuthProvider.getCredential(email, password)).await() },
+            { closeMyMatches(uid) },
+            { deleteMySocialData(uid) },
+            { anonymizeProfile(uid, nickname) },
+            { account.delete().await() },
+        )
+        for (step in steps) {
+            writer.write(TAG) { step() }.onFailure { return it.toDeletionResult() }
         }
-        return result.getOrElse { error ->
-            when (error) {
-                is FirebaseAuthInvalidCredentialsException -> AccountDeletionResult.INVALID_PASSWORD
-                is FirebaseNetworkException, is com.vapsa.fulbazo.domain.repository.NoConnectionException ->
-                    AccountDeletionResult.NETWORK
-                else -> AccountDeletionResult.FAILED
-            }
+        auth.signOut()
+        _currentUser.value = null
+        return AccountDeletionResult.DELETED
+    }
+
+    /** Cancela los partidos futuros que organizo y me saca de los que juego. */
+    private suspend fun closeMyMatches(uid: String) {
+        val matches = firestore.collection(Collections.MATCHES)
+        val now = Timestamp.now()
+        fun DocumentSnapshot.isUpcoming() =
+            getString("estado") in setOf("OPEN", "FULL") && (getTimestamp("fechaHora")?.let { it > now } == true)
+
+        val hosted = matches.whereEqualTo("anfitrionId", uid).get().await().documents.filter { it.isUpcoming() }
+        val joined = matches.whereArrayContains("jugadores", uid).get().await().documents
+            .filter { it.isUpcoming() && it.getString("anfitrionId") != uid }
+        commitInBatches(
+            hosted.map { doc -> { batch: WriteBatch -> batch.update(doc.reference, "estado", "CANCELLED") } } +
+                joined.map { doc ->
+                    { batch: WriteBatch ->
+                        // Al liberarse un cupo, el partido vuelve a estar abierto.
+                        batch.update(doc.reference, mapOf("jugadores" to FieldValue.arrayRemove(uid), "estado" to "OPEN"))
+                    }
+                },
+        )
+    }
+
+    /** Borra solicitudes, invitaciones, amistades, grupos y la autoevaluación. */
+    private suspend fun deleteMySocialData(uid: String) {
+        suspend fun query(collection: String, field: String, value: Any = uid) =
+            firestore.collection(collection).whereEqualTo(field, value).get().await().documents
+
+        val refs = buildList {
+            addAll(query(Collections.JOIN_REQUESTS, "usuarioId").filter { it.getString("estado") == "PENDING" })
+            addAll(query(Collections.INVITATIONS, "paraId"))
+            addAll(query(Collections.INVITATIONS, "deId"))
+            addAll(query(Collections.FRIEND_REQUESTS, "deId"))
+            addAll(query(Collections.FRIEND_REQUESTS, "paraId"))
+            addAll(firestore.collection(Collections.FRIENDSHIPS).whereArrayContains("miembros", uid).get().await().documents)
+            addAll(query(Collections.GROUPS, "duenoId"))
+        }.map { it.reference }.distinctBy { it.path } + firestore.collection(Collections.STATS).document(uid)
+        commitInBatches(refs.map { ref -> { batch: WriteBatch -> batch.delete(ref) } })
+    }
+
+    /**
+     * Deja el perfil público como "Jugador eliminado" (los partidos, comentarios y
+     * calificaciones de otros lo siguen nombrando) y borra el apodo y los datos privados.
+     */
+    private suspend fun anonymizeProfile(uid: String, nickname: String?) {
+        val nicknameRef = nickname?.let { nicknames.document(it.lowercase()) }
+        val ownsNickname = nicknameRef?.get()?.await()?.getString(FIELD_UID) == uid
+        firestore.runBatch { batch ->
+            if (ownsNickname) batch.delete(requireNotNull(nicknameRef))
+            batch.delete(privateDoc(uid))
+            batch.set(
+                users.document(uid),
+                mapOf(
+                    "nombre" to DELETED_NAME,
+                    "apellido" to "",
+                    "apodo" to DELETED_NAME,
+                    "apodoMinusculas" to DELETED_NAME.lowercase(),
+                    "distrito" to "",
+                    "foto" to null,
+                    DELETED_FIELD to true,
+                ),
+            )
+        }.await()
+    }
+
+    /** Firestore acepta como máximo 500 escrituras por lote. */
+    private suspend fun commitInBatches(writes: List<(WriteBatch) -> Any>) {
+        writes.chunked(MAX_BATCH_WRITES).forEach { chunk ->
+            firestore.runBatch { batch -> chunk.forEach { it(batch) } }.await()
         }
+    }
+
+    private fun Throwable.toDeletionResult(): AccountDeletionResult = when (this) {
+        is FirebaseAuthInvalidCredentialsException -> AccountDeletionResult.INVALID_PASSWORD
+        is FirebaseNetworkException, is com.vapsa.fulbazo.domain.repository.NoConnectionException ->
+            AccountDeletionResult.NETWORK
+        else -> AccountDeletionResult.FAILED
     }
 
     override suspend fun logout() {
@@ -341,6 +415,10 @@ class FirebaseAuthRepository @Inject constructor(
 
         /** Lo máximo que la app espera al servidor antes de abrir con lo guardado. */
         const val RESTORE_TIMEOUT_MILLIS = 6_000L
+
+        /** Nombre que queda en el perfil público de una cuenta eliminada. */
+        const val DELETED_NAME = "Jugador eliminado"
+        const val MAX_BATCH_WRITES = 450
         const val USERS = Collections.USERS
         const val NICKNAMES = Collections.NICKNAMES
         const val FIELD_UID = "uid"

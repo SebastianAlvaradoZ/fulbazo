@@ -16,6 +16,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
 import java.util.UUID
+import com.vapsa.fulbazo.domain.repository.AccountDeletionResult
 
 /**
  * Implementación en memoria de [AuthRepository] para desarrollar sin backend.
@@ -111,8 +112,17 @@ class FakeAuthRepository(
 
     override suspend fun requestPasswordReset(email: String): Result<Unit> = Result.success(Unit)
 
-    override suspend fun requestAccountDeletion(password: String) =
-        com.vapsa.fulbazo.domain.repository.AccountDeletionResult.UNAVAILABLE
+    override suspend fun deleteAccount(password: String): AccountDeletionResult {
+        delay(latencyMillis)
+        val current = _currentUser.value ?: return AccountDeletionResult.FAILED
+        mutex.withLock {
+            val stored = users[current.email] ?: return AccountDeletionResult.FAILED
+            if (stored.password != password) return AccountDeletionResult.INVALID_PASSWORD
+            users.remove(current.email)
+        }
+        _currentUser.value = null
+        return AccountDeletionResult.DELETED
+    }
 
     override suspend fun logout() {
         _currentUser.value = null

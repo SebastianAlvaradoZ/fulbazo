@@ -3,7 +3,7 @@ import {
   assertFails, assertSucceeds, initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
-  Timestamp, collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where, writeBatch,
+  Timestamp, collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 
 let environment;
@@ -184,4 +184,36 @@ test('un grupo numeroso puede recibir invitaciones sin agotar las lecturas de re
   }
   const sent = await assertSucceeds(getDocs(query(collection(db, 'invitaciones'), where('deId', '==', 'host'))));
   if (sent.size !== 26) throw new Error('Faltan invitaciones del grupo');
+});
+
+// ------------------------------------------------ Eliminar cuenta desde la app
+
+const deletedProfile = {
+  nombre: 'Jugador eliminado', apellido: '', apodo: 'Jugador eliminado',
+  apodoMinusculas: 'jugador eliminado', distrito: '', foto: null, eliminado: true,
+};
+
+test('el dueño deja su perfil como "Jugador eliminado"', async () => {
+  await assertSucceeds(setDoc(doc(signedIn('ana'), 'usuarios/ana'), deletedProfile));
+});
+
+test('nadie más puede marcar un perfil como eliminado', async () => {
+  await assertFails(setDoc(doc(signedIn('luis'), 'usuarios/ana'), deletedProfile));
+});
+
+test('"eliminado" solo puede ser true', async () => {
+  await assertFails(setDoc(doc(signedIn('ana'), 'usuarios/ana'), { ...deletedProfile, eliminado: false }));
+});
+
+test('quien envía o recibe una invitación la puede borrar', async () => {
+  await assertSucceeds(deleteDoc(doc(signedIn('ana'), 'invitaciones/m1_ana')));
+  await assertSucceeds(deleteDoc(doc(signedIn('host'), 'invitaciones/m1_luis')));
+});
+
+test('otro jugador no puede borrar una invitación ajena', async () => {
+  await assertFails(deleteDoc(doc(signedIn('luis'), 'invitaciones/m1_ana')));
+});
+
+test('el anfitrión que elimina su cuenta cancela su partido futuro', async () => {
+  await assertSucceeds(updateDoc(doc(signedIn('host'), 'partidos/m1'), { estado: 'CANCELLED' }));
 });

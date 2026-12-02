@@ -38,8 +38,8 @@ class ProfileViewModelTest {
         val fake = FakeAuthRepository(latencyMillis = 0)
         fake.login("demo@fulbazo.com", "demo123")
         val auth = object : AuthRepository by fake {
-            override suspend fun requestAccountDeletion(password: String) =
-                if (password == "confirmacion") AccountDeletionResult.REQUESTED
+            override suspend fun deleteAccount(password: String) =
+                if (password == "confirmacion") AccountDeletionResult.DELETED
                 else AccountDeletionResult.INVALID_PASSWORD
         }
         val viewModel = ProfileViewModel(auth, FakeStatsRepository(latencyMillis = 0))
@@ -47,14 +47,14 @@ class ProfileViewModelTest {
         viewModel.requestDeletion("incorrecta")
         advanceUntilIdle()
         assertEquals(AccountDeletionResult.INVALID_PASSWORD, viewModel.deletionError.value)
-        assertFalse(viewModel.deletionRequested.value)
+        assertFalse(viewModel.accountDeleted.value)
         assertFalse(viewModel.loggedOut.value)
         assertNotNull(fake.currentUser.value)
 
         viewModel.requestDeletion("confirmacion")
         advanceUntilIdle()
         assertNull(viewModel.deletionError.value)
-        assertTrue(viewModel.deletionRequested.value)
+        assertTrue(viewModel.accountDeleted.value)
         assertNull(fake.currentUser.value)
         assertTrue(viewModel.loggedOut.value)
     }

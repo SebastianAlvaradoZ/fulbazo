@@ -88,7 +88,9 @@ service cloud.firestore {
     match /usuarios/{userId} {
       allow read: if signedIn();
       allow create, update: if isOwner(userId)
-        && request.resource.data.keys().hasOnly(['nombre', 'apellido', 'apodo', 'apodoMinusculas', 'distrito', 'foto'])
+        && request.resource.data.keys().hasOnly(['nombre', 'apellido', 'apodo', 'apodoMinusculas', 'distrito', 'foto', 'eliminado'])
+        // Al eliminar la cuenta, el dueño deja su perfil como "Jugador eliminado".
+        && request.resource.data.get('eliminado', true) == true
         && request.resource.data.apodo is string
         && request.resource.data.apodoMinusculas == request.resource.data.apodo.lower()
         // Foto comprimida dentro del documento (máx. ~300 KB).
@@ -238,7 +240,8 @@ service cloud.firestore {
           || (request.resource.data.estado == 'ACCEPTED' && upcoming(matchData(resource.data.partidoId))
             && uid() in matchAfter(resource.data.partidoId).jugadores));
 
-      allow delete: if false;
+      // Quien la envió o la recibió la borra al eliminar su cuenta.
+      allow delete: if signedIn() && uid() in [resource.data.deId, resource.data.paraId];
     }
 
     // ---------------------------------------------------------------- Amigos

@@ -7,6 +7,8 @@ data class PlayerSummary(
     val fullName: String,
     val district: String,
     val photoUri: String? = null,
+    /** Cuenta eliminada: sigue en el historial como "Jugador eliminado", pero no se busca. */
+    val isDeleted: Boolean = false,
 )
 
 enum class FriendRequestStatus {
