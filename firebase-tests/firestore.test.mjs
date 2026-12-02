@@ -3,7 +3,7 @@ import {
   assertFails, assertSucceeds, initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
-  Timestamp, doc, getDoc, serverTimestamp, setDoc, updateDoc, writeBatch,
+  Timestamp, collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 
 let environment;
@@ -145,4 +145,11 @@ test('el propietario no puede añadir correo al perfil público', async () => {
   await assertFails(setDoc(profile, { ...publicFields, correo: 'ana@example.invalid' }));
   await assertSucceeds(setDoc(profile, publicFields));
   await assertSucceeds(setDoc(doc(db, 'usuarios/ana/privado/datos'), { correo: 'ana@example.invalid' }));
+});
+
+test('el perfil puede listar las invitaciones enviadas por la propia cuenta', async () => {
+  const db = signedIn('host');
+  const invitations = collection(db, 'invitaciones');
+  await assertSucceeds(getDocs(query(invitations, where('deId', '==', 'host'))));
+  await assertFails(getDocs(query(invitations, where('paraId', '==', 'ana'))));
 });

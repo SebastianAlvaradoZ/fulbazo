@@ -2,7 +2,7 @@
   "name": "fulbazo-firebase-tests",
   "private": true,
   "scripts": {
-    "test": "node --test firestore.test.mjs"
+    "test": "node --test firestore.test.mjs database.test.mjs"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "6.0.0",
