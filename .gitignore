@@ -1,5 +1,6 @@
 # Gradle / build
 .gradle
+/.kotlin/
 /build
 /captures
 .externalNativeBuild
@@ -14,8 +15,18 @@
 # Configuración local y secretos
 local.properties
 google-services.json
+/.env
+/.env.*
+*-firebase-adminsdk-*.json
 *.jks
 *.keystore
+
+# Salidas locales de Firebase Emulator Suite
+/firebase-debug*.log
+/firestore-debug.log
+/database-debug.log
+/ui-debug.log
+/functions-debug.log
 
 # Sistema operativo
 .DS_Store
