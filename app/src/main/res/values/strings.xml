@@ -427,4 +427,6 @@
     <string name="login_reset_password">¿Olvidaste tu contraseña?</string>
     <string name="login_reset_sent">Si el correo está registrado, recibirás un enlace para restablecer la contraseña.</string>
     <string name="login_reset_failed">No se pudo solicitar el enlace. Revisa tu conexión o inténtalo más tarde.</string>
+    <string name="map_courts_permission_error">El servicio denegó el acceso al catálogo de losas.</string>
+    <string name="map_courts_server_error">El catálogo no respondió con losas válidas. Inténtalo de nuevo.</string>
 </resources>

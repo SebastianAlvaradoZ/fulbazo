@@ -19,6 +19,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.atomic.AtomicBoolean
+import java.io.IOException
+import retrofit2.HttpException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -63,7 +65,11 @@ class OfflineFirstCourtRepository @Inject constructor(
         } catch (e: Exception) {
             // Sin red, servidor caído o JSON raro: nunca se cae la app.
             Log.w(TAG, "No se pudieron descargar las losas", e)
-            _syncStatus.value = CourtSyncStatus.OFFLINE
+            _syncStatus.value = when {
+                e is HttpException && e.code() in listOf(401, 403) -> CourtSyncStatus.PERMISSION_DENIED
+                e is IOException -> CourtSyncStatus.OFFLINE
+                else -> CourtSyncStatus.FAILED
+            }
             Result.failure(e)
         }
     }

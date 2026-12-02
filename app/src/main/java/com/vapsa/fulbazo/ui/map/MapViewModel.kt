@@ -20,6 +20,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -63,10 +65,13 @@ data class MapUiState(
     val courtSync: CourtSyncStatus = CourtSyncStatus.UP_TO_DATE,
 ) {
     /** Sin conexión, pero con losas guardadas: se muestran con un aviso. */
-    val showingSavedCourts: Boolean get() = courtSync == CourtSyncStatus.OFFLINE && courts.isNotEmpty()
+    val courtSyncError: Boolean get() = courtSync in setOf(
+        CourtSyncStatus.OFFLINE, CourtSyncStatus.PERMISSION_DENIED, CourtSyncStatus.FAILED,
+    )
+    val showingSavedCourts: Boolean get() = courtSyncError && courts.isNotEmpty()
 
     /** Primera vez sin conexión: no hay losas guardadas que mostrar. */
-    val courtsUnavailable: Boolean get() = courtSync == CourtSyncStatus.OFFLINE && courts.isEmpty()
+    val courtsUnavailable: Boolean get() = courtSyncError && courts.isEmpty()
 
     /** Descargando las losas por primera vez. */
     val courtsLoading: Boolean get() = courtSync == CourtSyncStatus.SYNCING && courts.isEmpty()
@@ -116,31 +121,36 @@ class MapViewModel(
     private val userLocation = MutableStateFlow<GeoPoint?>(null)
     private var locationJob: Job? = null
 
-    private val content = combine(
-        courtRepository.observeCourts(),
-        matchRepository.observeMatches(),
-        playerRepository.observePlayers(),
-        authRepository.currentUser,
-        userLocation,
-    ) { courts, matches, players, user, location ->
-        val courtsById = courts.associateBy { it.id }
-        val upcoming = matches
-            .filter { it.status == MatchStatus.OPEN && it.dateTime.isAfter(now()) }
-            .map { match ->
-                match.toItem(courtsById, players, user?.id).copy(
-                    distanceKm = location?.let { courtsById[match.courtId]?.location?.distanceKmTo(it) },
-                )
-            }
-            .sortedNearestFirst()
-        MapUiState(
-            isLoading = false,
-            courts = courts,
-            matches = upcoming,
-            matchCountByCourt = upcoming.groupingBy { it.courtId }.eachCount(),
-            userLocation = location,
-        )
+    private val reloadMatches = MutableStateFlow(0)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val content = reloadMatches.flatMapLatest {
+        combine(
+            courtRepository.observeCourts(),
+            matchRepository.observeMatches(),
+            playerRepository.observePlayers(),
+            authRepository.currentUser,
+            userLocation,
+        ) { courts, matches, players, user, location ->
+            val courtsById = courts.associateBy { it.id }
+            val upcoming = matches
+                .filter { it.status == MatchStatus.OPEN && it.dateTime.isAfter(now()) }
+                .map { match ->
+                    match.toItem(courtsById, players, user?.id).copy(
+                        distanceKm = location?.let { courtsById[match.courtId]?.location?.distanceKmTo(it) },
+                    )
+                }
+                .sortedNearestFirst()
+            MapUiState(
+                isLoading = false,
+                courts = courts,
+                matches = upcoming,
+                matchCountByCourt = upcoming.groupingBy { it.courtId }.eachCount(),
+                userLocation = location,
+            )
+        }
+            .catch { emit(MapUiState(isLoading = false, loadFailed = true)) }
     }
-        .catch { emit(MapUiState(isLoading = false, loadFailed = true)) }
 
     val uiState: StateFlow<MapUiState> = combine(
         content,
@@ -182,6 +192,8 @@ class MapViewModel(
 
     /** Filtra "Partidos cercanos" por losa; tocar la misma losa otra vez quita el filtro. */
     /** "Reintentar" del aviso de losas sin conexión. */
+    fun retryMatchFeed() { reloadMatches.update { it + 1 } }
+
     fun retryCourts() {
         viewModelScope.launch { courtRepository.refresh() }
     }

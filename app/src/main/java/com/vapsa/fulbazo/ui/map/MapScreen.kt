@@ -83,6 +83,7 @@ import com.google.maps.android.compose.rememberCameraPositionState
 import com.vapsa.fulbazo.R
 import com.vapsa.fulbazo.domain.model.Court
 import com.vapsa.fulbazo.domain.model.GeoPoint
+import com.vapsa.fulbazo.domain.repository.CourtSyncStatus
 import com.vapsa.fulbazo.ui.components.EmptyState
 import com.vapsa.fulbazo.ui.components.ErrorState
 import com.vapsa.fulbazo.ui.components.LoadingState
@@ -160,6 +161,7 @@ fun MapRoute(
             onOpenCourt = viewModel::openCourt,
             onFilterCourt = viewModel::onFilterCourt,
             onRetryCourts = viewModel::retryCourts,
+            onRetryMatches = viewModel::retryMatchFeed,
             onRequestLocation = {
                 if (opensSettings) context.openAppSettings() else permissionLauncher.launch(LOCATION_PERMISSIONS)
             },
@@ -208,6 +210,7 @@ data class MapActions(
     val onRequestLocation: () -> Unit = {},
     /** Vuelve a descargar las losas después de un error de conexión. */
     val onRetryCourts: () -> Unit = {},
+    val onRetryMatches: () -> Unit = {},
 )
 
 @Composable
@@ -324,7 +327,7 @@ private fun NearbyMatchesList(
             }
         }
         if (uiState.showingSavedCourts) {
-            item { OfflineCourtsBanner(onRetry = actions.onRetryCourts) }
+            item { OfflineCourtsBanner(uiState.courtSync, onRetry = actions.onRetryCourts) }
         }
         if (uiState.courts.isNotEmpty()) {
             item { CourtFilter(uiState, actions) }
@@ -332,9 +335,14 @@ private fun NearbyMatchesList(
         when {
             uiState.isLoading || uiState.courtsLoading -> item { LoadingState(Modifier.fillMaxWidth()) }
             uiState.courtsUnavailable -> item {
-                ErrorState(stringResource(R.string.map_courts_offline_error), onRetry = actions.onRetryCourts)
+                val message = when (uiState.courtSync) {
+                    CourtSyncStatus.PERMISSION_DENIED -> R.string.map_courts_permission_error
+                    CourtSyncStatus.FAILED -> R.string.map_courts_server_error
+                    else -> R.string.map_courts_offline_error
+                }
+                ErrorState(stringResource(message), onRetry = actions.onRetryCourts)
             }
-            uiState.loadFailed -> item { ErrorState(stringResource(R.string.map_load_error)) }
+            uiState.loadFailed -> item { ErrorState(stringResource(R.string.map_load_error), onRetry = actions.onRetryMatches) }
             uiState.matches.isEmpty() -> item {
                 EmptyState(
                     stringResource(
@@ -357,7 +365,7 @@ private fun NearbyMatchesList(
 
 /** Aviso de que las losas son las guardadas en el teléfono porque no hay conexión. */
 @Composable
-private fun OfflineCourtsBanner(onRetry: () -> Unit) {
+private fun OfflineCourtsBanner(status: CourtSyncStatus, onRetry: () -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -370,7 +378,16 @@ private fun OfflineCourtsBanner(onRetry: () -> Unit) {
         ) {
             Column(Modifier.weight(1f).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.map_saved_courts_title), style = MaterialTheme.typography.titleSmall)
-                Text(stringResource(R.string.map_courts_offline), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    stringResource(
+                        when (status) {
+                            CourtSyncStatus.PERMISSION_DENIED -> R.string.map_courts_permission_error
+                            CourtSyncStatus.FAILED -> R.string.map_courts_server_error
+                            else -> R.string.map_courts_offline
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
             TextButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
         }

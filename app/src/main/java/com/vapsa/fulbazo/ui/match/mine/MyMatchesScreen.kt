@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -167,7 +166,7 @@ private fun LazyListScope.requestsTab(uiState: MyMatchesUiState, actions: MyMatc
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                AssistChip(onClick = {}, label = { Text(stringResource(request.status.labelRes)) })
+                Text(stringResource(request.status.labelRes), style = MaterialTheme.typography.labelLarge)
                 if (request.status == JoinRequestStatus.PENDING) {
                     OutlinedButton(
                         onClick = { actions.onCancelRequest(request.requestId) },

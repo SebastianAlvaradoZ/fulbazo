@@ -14,6 +14,8 @@ enum class CourtSyncStatus {
 
     /** No se pudo descargar (sin conexión o error): se muestran las losas guardadas, si hay. */
     OFFLINE,
+    PERMISSION_DENIED,
+    FAILED,
 }
 
 /**

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -113,15 +112,9 @@ fun CourtDetailContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AssistChip(
-                            onClick = {},
-                            label = {
-                                Text(
-                                    stringResource(
-                                        if (court.hasLighting) R.string.court_lighting_yes else R.string.court_lighting_no,
-                                    ),
-                                )
-                            },
+                        Text(
+                            stringResource(if (court.hasLighting) R.string.court_lighting_yes else R.string.court_lighting_no),
+                            style = MaterialTheme.typography.labelLarge,
                         )
                     }
 
