@@ -5,8 +5,13 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    function accountActive(id) {
+      let path = /databases/$(database)/documents/solicitudesBorrado/$(id);
+      return !exists(path) || get(path).data.estado in ['BLOCKED_HISTORY', 'BLOCKED_POLICY'];
+    }
+
     function signedIn() {
-      return request.auth != null;
+      return request.auth != null && accountActive(request.auth.uid);
     }
 
     function uid() {
@@ -139,7 +144,7 @@ service cloud.firestore {
         let next = request.resource.data.jugadores;
         let added = next[next.size() - 1];
         let id = matchId + '_' + added;
-        return next == current.concat([added])
+        return accountActive(added) && next == current.concat([added])
           && ((uid() == resource.data.anfitrionId && pendingAcceptance('solicitudes', id))
             || (uid() == added && pendingAcceptance('invitaciones', id)));
       }
@@ -191,6 +196,7 @@ service cloud.firestore {
         // El anfitrión acepta o rechaza una solicitud pendiente.
         || (
           resource.data.anfitrionId == uid()
+          && accountActive(resource.data.usuarioId)
           && resource.data.estado == 'PENDING'
           && onlyChanges(['estado'])
           && ((request.resource.data.estado == 'REJECTED' && matchData(resource.data.partidoId).estado != 'CANCELLED')
@@ -216,6 +222,7 @@ service cloud.firestore {
       // Solo invita quien juega en el partido.
       allow create: if signedIn()
         && request.resource.data.deId == uid()
+        && accountActive(request.resource.data.paraId)
         && invitationId == request.resource.data.partidoId + '_' + request.resource.data.paraId
         && request.resource.data.estado == 'PENDING'
         && upcoming(matchData(request.resource.data.partidoId))
@@ -224,6 +231,7 @@ service cloud.firestore {
       // El invitado acepta o rechaza.
       allow update: if signedIn()
         && resource.data.paraId == uid()
+        && accountActive(resource.data.deId)
         && onlyChanges(['estado'])
         && resource.data.estado == 'PENDING'
         && ((request.resource.data.estado == 'DECLINED' && matchData(resource.data.partidoId).estado != 'CANCELLED')
@@ -244,10 +252,12 @@ service cloud.firestore {
 
       allow create: if signedIn()
         && request.resource.data.deId == uid()
+        && accountActive(request.resource.data.paraId)
         && requestId == uid() + '_' + request.resource.data.paraId
         && request.resource.data.estado == 'PENDING';
 
-      allow update: if signedIn() && (
+      allow update: if signedIn()
+        && accountActive(resource.data.deId) && accountActive(resource.data.paraId) && (
         // Quien la envió la vuelve a enviar.
         (
           resource.data.deId == uid()
@@ -276,6 +286,7 @@ service cloud.firestore {
       // La crea quien acepta una solicitud que de verdad le enviaron.
       allow create: if signedIn()
         && request.resource.data.paraId == uid()
+        && accountActive(request.resource.data.deId)
         && request.resource.data.miembros == [request.resource.data.deId, uid()]
         && (pairId == request.resource.data.deId + '_' + uid() || pairId == uid() + '_' + request.resource.data.deId)
         && friendRequestExists(request.resource.data.deId + '_' + uid());
@@ -287,7 +298,9 @@ service cloud.firestore {
 
     // Grupos de amigos: solo los ve y edita su dueño.
     match /grupos/{groupId} {
-      allow read, update, delete: if signedIn() && resource.data.duenoId == uid();
+      allow read, delete: if signedIn() && resource.data.duenoId == uid();
+      allow update: if signedIn() && resource.data.duenoId == uid()
+        && onlyChanges(['nombre', 'miembros']) && request.resource.data.nombre.size() <= 30;
       allow create: if signedIn()
         && request.resource.data.duenoId == uid()
         && request.resource.data.nombre.size() <= 30;
@@ -312,6 +325,7 @@ service cloud.firestore {
       allow create, update: if signedIn()
         && request.resource.data.evaluadorId == uid()
         && request.resource.data.evaluadoId != uid()
+        && accountActive(request.resource.data.evaluadoId)
         && ratingId == request.resource.data.partidoId + '_' + uid() + '_' + request.resource.data.evaluadoId
         && ((request.resource.data.rol == 'FIELD'
             && validFieldSkills(request.resource.data.habilidadesCampo)
@@ -334,6 +348,7 @@ service cloud.firestore {
       allow create, update: if signedIn()
         && request.resource.data.autorId == uid()
         && request.resource.data.jugadorId != uid()
+        && accountActive(request.resource.data.jugadorId)
         && commentId == request.resource.data.partidoId + '_' + uid() + '_' + request.resource.data.jugadorId
         && request.resource.data.texto is string
         && request.resource.data.texto.size() > 0
@@ -373,9 +388,10 @@ service cloud.firestore {
     }
 
     match /solicitudesBorrado/{userId} {
-      allow get: if isOwner(userId);
+      allow get: if request.auth != null && uid() == userId;
       allow create: if isOwner(userId)
         && get(/databases/$(database)/documents/configuracion/eliminarCuenta).data.habilitado == true
+        && get(/databases/$(database)/documents/configuracion/eliminarCuenta).data.politica == 'solo-sin-historial-v1'
         && request.time.toMillis() - request.auth.token.auth_time * 1000 <= 300000
         && request.resource.data.keys().hasOnly(['estado', 'creadaEn'])
         && request.resource.data.estado == 'PENDING'

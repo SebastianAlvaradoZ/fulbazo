@@ -107,12 +107,17 @@ test('el borrado exige servicio habilitado, UID propio y sesión reciente', asyn
   });
   await assertFails(request(signedIn('ana'), 'ana'));
   await environment.withSecurityRulesDisabled(async (context) => {
-    await setDoc(doc(context.firestore(), 'configuracion/eliminarCuenta'), { habilitado: true });
+    await setDoc(doc(context.firestore(), 'configuracion/eliminarCuenta'), { habilitado: true, politica: 'solo-sin-historial-v1' });
   });
   await assertFails(request(signedIn('host'), 'ana'));
   await assertFails(request(signedIn('ana', Math.floor(Date.now() / 1000) - 600), 'ana'));
   await assertSucceeds(request(signedIn('ana'), 'ana'));
   await assertFails(request(signedIn('ana'), 'ana'));
+  await assertSucceeds(getDoc(doc(signedIn('ana'), 'solicitudesBorrado/ana')));
+  await assertFails(getDoc(doc(signedIn('ana'), 'usuarios/ana/privado/datos')));
+  await assertFails(setDoc(doc(signedIn('host'), 'solicitudesAmistad/host_ana'), {
+    deId: 'host', paraId: 'ana', estado: 'PENDING',
+  }));
 });
 
 test('dos aceptaciones simultáneas no pueden ocupar el último cupo', async () => {
