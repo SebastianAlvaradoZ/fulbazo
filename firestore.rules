@@ -169,6 +169,24 @@ service cloud.firestore {
                 && request.resource.data.fechaHora > request.time))));
 
       allow delete: if false;
+
+      // Chat del partido: solo el anfitrión y los jugadores inscritos. Se escribe
+      // mientras el partido no esté cancelado ni terminado; cada uno borra los suyos.
+      match /mensajes/{messageId} {
+        allow read: if signedIn() && uid() in matchData(matchId).jugadores;
+        allow create: if signedIn()
+          && uid() in matchData(matchId).jugadores
+          && matchData(matchId).estado in ['OPEN', 'FULL']
+          && !matchFinished(matchData(matchId))
+          && request.resource.data.keys().hasOnly(['autorId', 'texto', 'enviadoEn'])
+          && request.resource.data.autorId == uid()
+          && request.resource.data.texto is string
+          && request.resource.data.texto.size() > 0
+          && request.resource.data.texto.size() <= 300
+          && request.resource.data.enviadoEn == request.time;
+        allow update: if false;
+        allow delete: if signedIn() && resource.data.autorId == uid();
+      }
     }
 
     // Solicitudes para unirse: solicitudes/{partidoId}_{usuarioId}.
