@@ -1,5 +1,9 @@
 package com.vapsa.fulbazo
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -115,9 +119,9 @@ class AuthFlowTest {
         typeInto("Apodo", "lu.quispe${System.currentTimeMillis() % 10_000}")
 
         composeRule.onNodeWithText("Fecha de nacimiento").performScrollTo().performClick()
-        // Cada día se describe con la fecha completa, p. ej. "Saturday, November 15, 2008",
-        // así que se busca el "15" dentro de un elemento que se pueda tocar.
-        val day15 = hasText("15", substring = true) and hasClickAction()
+        // Coincide con el número de día completo de la descripción accesible.
+        // El calendario abre en el mes de hace 18 años.
+        val day15 = hasText(" 15,", substring = true) and hasClickAction()
         composeRule.waitUntil(timeoutMillis = 10_000) {
             composeRule.onAllNodes(day15).fetchSemanticsNodes().isNotEmpty()
         }
@@ -134,7 +138,15 @@ class AuthFlowTest {
 
         clickRegisterButton()
 
-        waitForText("Partidos")
+        try {
+            waitForText("Partidos")
+        } catch (timeout: ComposeTimeoutException) {
+            val errors = composeRule.onAllNodes(
+                SemanticsMatcher.keyIsDefined(SemanticsProperties.Error),
+                useUnmergedTree = true,
+            ).fetchSemanticsNodes().mapNotNull { it.config.getOrNull(SemanticsProperties.Error) }.distinct()
+            throw AssertionError("El registro no navegó al mapa. Errores del formulario: $errors", timeout)
+        }
         composeRule.onNodeWithText("Perfil").assertIsDisplayed()
     }
 
