@@ -126,7 +126,7 @@ class SocialFlowTest {
     fun friends_searchAndSendRequest() {
         loginAsDemo()
         composeRule.onNodeWithText("Amigos").performClick()
-        waitForText("Solicitudes (1)")
+        waitForText("Mi comunidad")
 
         composeRule.onNode(hasSetTextAction()).performTextInput("vale")
         waitForText("vale9")

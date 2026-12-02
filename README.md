@@ -356,8 +356,6 @@ política y habilite `configuracion/eliminarCuenta` con `habilitado: true` y
 sin historial protegido, conservando los partidos futuros cancelados sin la
 identidad del anfitrión eliminado. Si la cuenta tiene historial o datos fuera
 del esquema conocido, queda en revisión y no pierde el acceso ni sus datos.
-Revisa las opciones de retención y la operación en
-[INFORME_FINAL_FULBAZO.md](INFORME_FINAL_FULBAZO.md).
 
 ## Pruebas
 
@@ -449,7 +447,7 @@ y el emulador en modo oscuro, las versiones oscuras).
 
 ## Video de demostración
 
-El [informe final](INFORME_FINAL_FULBAZO.md#rúbrica-tecsup) contiene la ficha de Vitrina, la evidencia de la rúbrica y un guion de 4 min 15 s. La grabación en un teléfono físico y su enlace de YouTube están pendientes.
+_Próximamente (YouTube)._
 
 ## Equipo
 

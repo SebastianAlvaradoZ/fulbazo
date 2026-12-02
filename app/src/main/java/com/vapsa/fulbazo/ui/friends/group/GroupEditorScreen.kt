@@ -146,8 +146,8 @@ fun GroupEditorScreen(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("1. Nombre del grupo", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("Elige un nombre para reconocer a tus compañeros.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.group_step_name), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.group_name_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     FormTextField(
                         value = uiState.name,
                         onValueChange = onNameChange,
@@ -160,7 +160,7 @@ fun GroupEditorScreen(
                         },
                     )
                     Text(
-                        "${uiState.name.length} / ${FriendGroup.MAX_NAME_LENGTH}",
+                        stringResource(R.string.group_name_counter, uiState.name.length, FriendGroup.MAX_NAME_LENGTH),
                         modifier = Modifier.align(Alignment.End),
                         style = MaterialTheme.typography.labelSmall,
                         color = if (uiState.name.length > FriendGroup.MAX_NAME_LENGTH) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -170,10 +170,10 @@ fun GroupEditorScreen(
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("2. ${stringResource(R.string.group_members)}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("$selectedCount de ${uiState.friends.size}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.group_step_members, stringResource(R.string.group_members)), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.group_selected_of, selectedCount, uiState.friends.size), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 }
-                Text("Selecciona a los amigos que formarán parte del grupo.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.group_members_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (uiState.membersMissing) {
                     Text(stringResource(R.string.group_members_missing), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
                 }
@@ -222,7 +222,7 @@ fun GroupEditorScreen(
             }
             if (uiState.friends.isEmpty()) {
                 TextButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterHorizontally), enabled = enabled) {
-                    Text("Volver a Amigos")
+                    Text(stringResource(R.string.group_back_to_friends))
                 }
             }
         }
@@ -255,9 +255,9 @@ private fun GroupIntroCard(isNew: Boolean, selectedCount: Int) {
     ) {
         Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(if (isNew) "Forma tu equipo" else "Tu equipo", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text("Reúne a tus compañeros para organizar partidos.", style = MaterialTheme.typography.bodyMedium)
-                Text("Integrantes seleccionados: $selectedCount", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(if (isNew) R.string.group_banner_new else R.string.group_banner_edit), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.group_banner_subtitle), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.group_selected_count, selectedCount), style = MaterialTheme.typography.labelLarge)
             }
             Box(contentAlignment = Alignment.Center) {
                 Icon(painterResource(R.drawable.ic_group), contentDescription = null, modifier = Modifier.size(48.dp))

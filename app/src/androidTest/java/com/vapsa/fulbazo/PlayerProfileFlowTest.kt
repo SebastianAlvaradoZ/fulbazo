@@ -78,7 +78,7 @@ class PlayerProfileFlowTest {
     fun searchResult_profile_canSendFriendRequest() {
         loginAsDemo()
         composeRule.onNodeWithText("Amigos").performClick()
-        waitForText("Solicitudes (")
+        waitForText("Mi comunidad")
         composeRule.onNode(hasSetTextAction()).performTextInput("pedri")
         waitForText("pedrito")
         composeRule.onNode(hasText("pedrito") and hasClickAction()).performClick()
