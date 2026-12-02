@@ -157,7 +157,9 @@ service cloud.firestore {
           || (uid() == resource.data.anfitrionId
             && ((onlyChanges(['estado']) && request.resource.data.estado == 'CANCELLED')
               || (onlyChanges(['descripcion']) && request.resource.data.descripcion is string
-                && request.resource.data.descripcion.size() <= 200))));
+                && request.resource.data.descripcion.size() <= 200)
+              || (onlyChanges(['fechaHora']) && request.resource.data.fechaHora is timestamp
+                && request.resource.data.fechaHora > request.time))));
 
       allow delete: if false;
     }
@@ -191,7 +193,7 @@ service cloud.firestore {
           resource.data.anfitrionId == uid()
           && resource.data.estado == 'PENDING'
           && onlyChanges(['estado'])
-          && (request.resource.data.estado == 'REJECTED'
+          && ((request.resource.data.estado == 'REJECTED' && matchData(resource.data.partidoId).estado != 'CANCELLED')
             || (request.resource.data.estado == 'ACCEPTED' && upcoming(matchData(resource.data.partidoId))
               && resource.data.usuarioId in matchAfter(resource.data.partidoId).jugadores))
         )
@@ -224,7 +226,7 @@ service cloud.firestore {
         && resource.data.paraId == uid()
         && onlyChanges(['estado'])
         && resource.data.estado == 'PENDING'
-        && (request.resource.data.estado == 'DECLINED'
+        && ((request.resource.data.estado == 'DECLINED' && matchData(resource.data.partidoId).estado != 'CANCELLED')
           || (request.resource.data.estado == 'ACCEPTED' && upcoming(matchData(resource.data.partidoId))
             && uid() in matchAfter(resource.data.partidoId).jugadores));
 

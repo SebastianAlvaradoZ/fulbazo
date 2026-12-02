@@ -131,6 +131,12 @@ class MatchDetailViewModel(
         runOwnAction(MatchDetailMessage.MATCH_CANCELLED) { matchRepository.cancelMatch(matchId, hostId) }
     }
 
+    fun rescheduleMatch(dateTime: LocalDateTime) {
+        val hostId = userId ?: return
+        if (uiState.value.role != ViewerRole.HOST || !uiState.value.isOpenForActions) return
+        runOwnAction(MatchDetailMessage.MATCH_RESCHEDULED) { matchRepository.rescheduleMatch(matchId, hostId, dateTime) }
+    }
+
     fun editDescription(description: String) {
         val hostId = userId ?: return
         if (uiState.value.role != ViewerRole.HOST || !uiState.value.isOpenForActions) return

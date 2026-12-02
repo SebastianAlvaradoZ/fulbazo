@@ -60,4 +60,22 @@ class FakeMatchRepositoryTest {
         assertEquals(listOf("demo"), updated.playerIds)
         assertEquals(MatchStatus.OPEN, updated.status)
     }
+
+    @Test
+    fun rescheduleOnlyChangesDateAfterValidatingHostAndFuture() = runTest {
+        val match = repository.createMatch(
+            "demo",
+            NewMatch("losa-cayma", FakeMatchRepository.inDays(1), slots = 2, level = MatchLevel.ANY),
+        ).getOrThrow()
+        repository.joinMatch(match.id, "carlos").getOrThrow()
+        val before = repository.observeMatches().first().first { it.id == match.id }
+        val proposed = FakeMatchRepository.inDays(3)
+
+        assertTrue(repository.rescheduleMatch(match.id, "carlos", proposed).isFailure)
+        assertTrue(repository.rescheduleMatch(match.id, "demo", FakeMatchRepository.inDays(-1)).isFailure)
+        repository.rescheduleMatch(match.id, "demo", proposed).getOrThrow()
+        assertEquals(before.copy(dateTime = proposed), repository.observeMatches().first().first { it.id == match.id })
+        repository.cancelMatch(match.id, "demo").getOrThrow()
+        assertTrue(repository.rescheduleMatch(match.id, "demo", proposed.plusDays(1)).isFailure)
+    }
 }

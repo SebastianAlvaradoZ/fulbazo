@@ -153,3 +153,14 @@ test('el perfil puede listar las invitaciones enviadas por la propia cuenta', as
   await assertSucceeds(getDocs(query(invitations, where('deId', '==', 'host'))));
   await assertFails(getDocs(query(invitations, where('paraId', '==', 'ana'))));
 });
+
+test('solo el anfitrión puede reprogramar un partido futuro sin alterar sus cupos', async () => {
+  const host = doc(signedIn('host'), 'partidos/m1');
+  const guest = doc(signedIn('ana'), 'partidos/m1');
+  await assertFails(updateDoc(guest, { fechaHora: time(90) }));
+  await assertFails(updateDoc(host, { fechaHora: time(-5) }));
+  await assertFails(updateDoc(host, { fechaHora: time(90), cupos: 8 }));
+  await assertSucceeds(updateDoc(host, { fechaHora: time(90) }));
+  await assertSucceeds(updateDoc(host, { estado: 'CANCELLED' }));
+  await assertFails(updateDoc(host, { fechaHora: time(120) }));
+});

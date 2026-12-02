@@ -429,4 +429,10 @@
     <string name="login_reset_failed">No se pudo solicitar el enlace. Revisa tu conexión o inténtalo más tarde.</string>
     <string name="map_courts_permission_error">El servicio denegó el acceso al catálogo de losas.</string>
     <string name="map_courts_server_error">El catálogo no respondió con losas válidas. Inténtalo de nuevo.</string>
+    <string name="match_reschedule">Reprogramar partido</string>
+    <string name="match_reschedule_explanation">La fecha y la hora están en hora de Lima. Se conservan la losa, los cupos, los jugadores y sus solicitudes e invitaciones.</string>
+    <string name="match_reschedule_date">Nueva fecha</string>
+    <string name="match_reschedule_time">Nueva hora</string>
+    <string name="match_reschedule_future">Elige una fecha y hora futuras.</string>
+    <string name="match_rescheduled">Partido reprogramado.</string>
 </resources>

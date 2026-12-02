@@ -134,6 +134,12 @@ class FakeMatchRepository(
         return Result.success(Unit)
     }
 
+    override suspend fun rescheduleMatch(matchId: String, hostId: String, dateTime: LocalDateTime): Result<Unit> =
+        updateUpcoming(matchId, hostId) {
+            require(dateTime.isAfter(LocalDateTime.now()))
+            it.copy(dateTime = dateTime)
+        }
+
     override suspend fun cancelMatch(matchId: String, hostId: String): Result<Unit> =
         updateUpcoming(matchId, hostId) { it.copy(status = MatchStatus.CANCELLED) }
 

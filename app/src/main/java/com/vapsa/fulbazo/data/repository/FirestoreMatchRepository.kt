@@ -18,6 +18,8 @@ import com.vapsa.fulbazo.domain.repository.MatchRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
+import java.time.LocalDateTime
+import java.time.ZoneId
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -83,20 +85,27 @@ class FirestoreMatchRepository @Inject constructor(
         }.await()
     }
 
+    override suspend fun rescheduleMatch(matchId: String, hostId: String, dateTime: LocalDateTime): Result<Unit> {
+        if (!dateTime.isAfter(LocalDateTime.now(ZoneId.of("America/Lima")))) {
+            return Result.failure(IllegalArgumentException("La nueva fecha debe ser futura"))
+        }
+        return updateUpcomingMatch(matchId, hostId, "fechaHora", dateTime.toTimestamp())
+    }
+
     override suspend fun cancelMatch(matchId: String, hostId: String): Result<Unit> =
         updateUpcomingMatch(matchId, hostId, "estado", MatchStatus.CANCELLED.name)
 
     override suspend fun updateDescription(matchId: String, hostId: String, description: String): Result<Unit> =
         updateUpcomingMatch(matchId, hostId, "descripcion", description.trim().take(NewMatch.MAX_DESCRIPTION_LENGTH))
 
-    private suspend fun updateUpcomingMatch(matchId: String, hostId: String, field: String, value: String): Result<Unit> =
+    private suspend fun updateUpcomingMatch(matchId: String, hostId: String, field: String, value: Any): Result<Unit> =
         writer.write(TAG) {
             firestore.runTransaction<Unit> { tx ->
                 val ref = matches.document(matchId)
                 val match = tx.get(ref).toMatch() ?: throw NoSuchElementException("El partido no existe")
                 check(match.hostId == hostId)
                 if (field == "estado" && match.status == MatchStatus.CANCELLED) return@runTransaction
-                if (!match.canJoin(java.time.LocalDateTime.now(java.time.ZoneId.of("America/Lima")))) {
+                if (!match.canJoin(LocalDateTime.now(ZoneId.of("America/Lima")))) {
                     throw com.vapsa.fulbazo.domain.repository.MatchClosedException()
                 }
                 tx.update(ref, field, value)

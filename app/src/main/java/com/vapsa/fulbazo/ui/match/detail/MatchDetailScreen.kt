@@ -59,6 +59,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.LocalDateTime
+import java.time.ZoneId
+import com.vapsa.fulbazo.ui.components.DateField
+import com.vapsa.fulbazo.ui.components.TimeField
 import com.vapsa.fulbazo.R
 import com.vapsa.fulbazo.domain.model.PlayerSummary
 import com.vapsa.fulbazo.ui.components.EmptyState
@@ -107,6 +111,7 @@ fun MatchDetailRoute(
             MatchDetailMessage.REQUEST_SENT -> context.getString(R.string.match_detail_request_sent)
             MatchDetailMessage.REQUEST_CANCELLED -> context.getString(R.string.match_detail_request_cancelled)
             MatchDetailMessage.MATCH_CANCELLED -> context.getString(R.string.match_card_cancelled)
+            MatchDetailMessage.MATCH_RESCHEDULED -> context.getString(R.string.match_rescheduled)
             MatchDetailMessage.MATCH_UPDATED -> context.getString(R.string.match_description_updated)
             MatchDetailMessage.LEFT_MATCH -> context.getString(R.string.match_detail_left)
         }
@@ -124,6 +129,7 @@ fun MatchDetailRoute(
             onLeave = viewModel::leaveMatch,
             onCancelMatch = viewModel::cancelMatch,
             onEditDescription = viewModel::editDescription,
+            onReschedule = viewModel::rescheduleMatch,
             onRespond = viewModel::respondToRequest,
             onOpenPlayer = onOpenPlayer,
             onRatePlayers = onRatePlayers,
@@ -140,6 +146,7 @@ data class MatchDetailActions(
     val onLeave: () -> Unit = {},
     val onCancelMatch: () -> Unit = {},
     val onEditDescription: (String) -> Unit = {},
+    val onReschedule: (LocalDateTime) -> Unit = {},
     val onRespond: (requestId: String, accept: Boolean) -> Unit = { _, _ -> },
     val onOpenPlayer: (playerId: String) -> Unit = {},
     val onRatePlayers: () -> Unit = {},
@@ -159,6 +166,47 @@ fun MatchDetailScreen(
 ) {
     var confirmCancellation by remember { mutableStateOf(false) }
     var descriptionDraft by remember { mutableStateOf<String?>(null) }
+    var scheduleDraft by remember { mutableStateOf<LocalDateTime?>(null) }
+    scheduleDraft?.let { dateTime ->
+        val now = LocalDateTime.now(ZoneId.of("America/Lima"))
+        AlertDialog(
+            onDismissRequest = { scheduleDraft = null },
+            title = { Text(stringResource(R.string.match_reschedule)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.match_reschedule_explanation))
+                    DateField(
+                        value = dateTime.toLocalDate(),
+                        onValueChange = { scheduleDraft = LocalDateTime.of(it, dateTime.toLocalTime()) },
+                        label = stringResource(R.string.match_reschedule_date),
+                        minDate = now.toLocalDate(),
+                        maxDate = maxOf(now.toLocalDate().plusYears(1), dateTime.toLocalDate()),
+                    )
+                    TimeField(
+                        value = dateTime.toLocalTime(),
+                        onValueChange = { scheduleDraft = LocalDateTime.of(dateTime.toLocalDate(), it) },
+                        label = stringResource(R.string.match_reschedule_time),
+                    )
+                    if (!dateTime.isAfter(now)) Text(
+                        stringResource(R.string.match_reschedule_future),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = dateTime.isAfter(now) && dateTime != uiState.match?.dateTime,
+                    onClick = {
+                        scheduleDraft = null
+                        actions.onReschedule(dateTime)
+                    },
+                ) { Text(stringResource(R.string.action_save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { scheduleDraft = null }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
     if (confirmCancellation) {
         AlertDialog(
             onDismissRequest = { confirmCancellation = false },
@@ -275,7 +323,10 @@ fun MatchDetailScreen(
     
                     if (uiState.role == ViewerRole.HOST && uiState.isOpenForActions) {
                         item {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column {
+                                TextButton(enabled = !uiState.isBusy, onClick = { scheduleDraft = match.dateTime }) {
+                                    Text(stringResource(R.string.match_reschedule))
+                                }
                                 TextButton(enabled = !uiState.isBusy, onClick = { descriptionDraft = match.description }) {
                                     Text(stringResource(R.string.match_edit_description))
                                 }

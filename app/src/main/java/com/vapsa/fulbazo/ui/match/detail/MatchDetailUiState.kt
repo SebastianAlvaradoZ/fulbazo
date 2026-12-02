@@ -18,7 +18,7 @@ data class PendingRequestItem(val requestId: String, val player: PlayerSummary)
 
 enum class MatchDetailError { MATCH_FULL, CLOSED, NETWORK, PERMISSION, FAILED }
 
-enum class MatchDetailMessage { REQUEST_SENT, REQUEST_CANCELLED, LEFT_MATCH, MATCH_CANCELLED, MATCH_UPDATED }
+enum class MatchDetailMessage { REQUEST_SENT, REQUEST_CANCELLED, LEFT_MATCH, MATCH_CANCELLED, MATCH_UPDATED, MATCH_RESCHEDULED }
 
 data class MatchDetailUiState(
     val isLoading: Boolean = true,
