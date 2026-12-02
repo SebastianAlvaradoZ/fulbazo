@@ -436,4 +436,6 @@
     <string name="match_reschedule_future">Elige una fecha y hora futuras.</string>
     <string name="match_rescheduled">Partido reprogramado.</string>
     <string name="account_delete_received">Solicitud de eliminación recibida. Cerramos tu sesión mientras se procesa.</string>
+    <string name="account_delete_pending">Tu solicitud de eliminación está en proceso.</string>
+    <string name="account_delete_history">La cuenta tiene historial que requiere revisión. No se eliminaron tus datos.</string>
 </resources>

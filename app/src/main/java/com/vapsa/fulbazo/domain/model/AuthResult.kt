@@ -13,6 +13,7 @@ sealed interface AuthResult {
  */
 enum class AuthError {
     INVALID_CREDENTIALS,
+    ACCOUNT_DELETION_PENDING,
     EMAIL_ALREADY_IN_USE,
     NICKNAME_ALREADY_IN_USE,
     NETWORK,

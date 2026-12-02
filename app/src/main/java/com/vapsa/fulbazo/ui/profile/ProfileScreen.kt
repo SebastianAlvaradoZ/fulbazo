@@ -66,6 +66,7 @@ fun ProfileRoute(
 
     val deletionRequested by viewModel.deletionRequested.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val deletionAvailable by viewModel.deletionAvailable.collectAsStateWithLifecycle()
     val deleting by viewModel.deleting.collectAsStateWithLifecycle()
     val deletionError by viewModel.deletionError.collectAsStateWithLifecycle()
     var confirmDeletion by remember { mutableStateOf(false) }
@@ -83,7 +84,7 @@ fun ProfileRoute(
         onEditStats = onEditStats,
         onEditProfile = onEditProfile,
         onLogout = viewModel::logout,
-        onDeleteAccount = { confirmDeletion = true },
+        onDeleteAccount = if (deletionAvailable) ({ confirmDeletion = true }) else null,
         modifier = modifier,
     )
     if (confirmDeletion && !loggedOut) {
@@ -110,6 +111,7 @@ fun ProfileRoute(
                     if (deleting) CircularProgressIndicator()
                     deletionError?.let {
                         val message = when (it) {
+                            com.vapsa.fulbazo.domain.repository.AccountDeletionResult.BLOCKED_HISTORY -> R.string.account_delete_history
                             com.vapsa.fulbazo.domain.repository.AccountDeletionResult.UNAVAILABLE -> R.string.account_delete_unavailable
                             com.vapsa.fulbazo.domain.repository.AccountDeletionResult.INVALID_PASSWORD -> R.string.account_delete_password
                             com.vapsa.fulbazo.domain.repository.AccountDeletionResult.NETWORK -> R.string.account_network_error
@@ -139,7 +141,7 @@ fun ProfileScreen(
     modifier: Modifier = Modifier,
     onEditProfile: () -> Unit = {},
     onLogout: () -> Unit = {},
-    onDeleteAccount: () -> Unit = {},
+    onDeleteAccount: (() -> Unit)? = null,
 ) {
     var confirmLogout by rememberSaveable { mutableStateOf(false) }
     val user = uiState.user
@@ -189,10 +191,12 @@ fun ProfileScreen(
         ) {
             Text(stringResource(R.string.profile_logout))
         }
-        TextButton(
-            onClick = onDeleteAccount,
-            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-        ) { Text(stringResource(R.string.account_delete)) }
+        if (onDeleteAccount != null) {
+            TextButton(
+                onClick = onDeleteAccount,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            ) { Text(stringResource(R.string.account_delete)) }
+        }
         }
     }
 

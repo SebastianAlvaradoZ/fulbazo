@@ -33,6 +33,7 @@ fun FieldError.message(): String = when (this) {
 
 @Composable
 fun AuthError.message(): String = when (this) {
+    AuthError.ACCOUNT_DELETION_PENDING -> stringResource(R.string.account_delete_pending)
     AuthError.INVALID_CREDENTIALS -> stringResource(R.string.error_invalid_credentials)
     AuthError.EMAIL_ALREADY_IN_USE -> stringResource(R.string.error_email_in_use)
     AuthError.NICKNAME_ALREADY_IN_USE -> stringResource(R.string.error_nickname_in_use)

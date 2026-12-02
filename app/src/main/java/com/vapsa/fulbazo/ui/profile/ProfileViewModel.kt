@@ -41,6 +41,13 @@ class ProfileViewModel @Inject constructor(
     /** `true` después de cerrar sesión: la vista vuelve al Login. */
     val loggedOut: StateFlow<Boolean> = _loggedOut.asStateFlow()
 
+    private val _deletionAvailable = MutableStateFlow(false)
+    val deletionAvailable = _deletionAvailable.asStateFlow()
+
+    init {
+        viewModelScope.launch { _deletionAvailable.value = authRepository.isAccountDeletionAvailable() }
+    }
+
     private val _deleting = MutableStateFlow(false)
     val deleting = _deleting.asStateFlow()
     private val _deletionRequested = MutableStateFlow(false)
