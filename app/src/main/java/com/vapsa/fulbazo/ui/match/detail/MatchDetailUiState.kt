@@ -18,7 +18,7 @@ data class PendingRequestItem(val requestId: String, val player: PlayerSummary)
 
 enum class MatchDetailError { MATCH_FULL, CLOSED, NETWORK, PERMISSION, FAILED }
 
-enum class MatchDetailMessage { REQUEST_SENT, REQUEST_CANCELLED, LEFT_MATCH }
+enum class MatchDetailMessage { REQUEST_SENT, REQUEST_CANCELLED, LEFT_MATCH, MATCH_CANCELLED, MATCH_UPDATED }
 
 data class MatchDetailUiState(
     val isLoading: Boolean = true,
@@ -29,6 +29,7 @@ data class MatchDetailUiState(
     val role: ViewerRole = ViewerRole.NONE,
     /** El partido ya se jugó: no se puede unir, salir ni aceptar solicitudes. */
     val isFinished: Boolean = false,
+    val isOpenForActions: Boolean = true,
     val myPendingRequestId: String? = null,
     /** Solo se llena para el anfitrión. */
     val pendingRequests: List<PendingRequestItem> = emptyList(),

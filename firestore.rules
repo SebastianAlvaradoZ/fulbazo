@@ -35,6 +35,31 @@ service cloud.firestore {
       return match.estado in ['OPEN', 'FULL'] && match.fechaHora > request.time;
     }
 
+    function matchFinished(match) {
+      // La duración debe coincidir con Match.DEFAULT_DURATION_MINUTES.
+      return match.estado == 'FINISHED'
+        || (match.estado != 'CANCELLED' && request.time >= match.fechaHora + duration.value(90, 'm'));
+    }
+
+    function validScore(value) {
+      return value is int && value >= 1 && value <= 5;
+    }
+
+    function validFieldSkills(skills) {
+      return skills is map && skills.size() == 7
+        && validScore(skills.SPEED) && validScore(skills.TECHNIQUE)
+        && validScore(skills.PASSING) && validScore(skills.SHOOTING)
+        && validScore(skills.DEFENDING) && validScore(skills.STAMINA)
+        && validScore(skills.TEAMWORK);
+    }
+
+    function validGoalkeeperSkills(skills) {
+      return skills is map && skills.size() == 5
+        && validScore(skills.SAVES) && validScore(skills.REFLEXES)
+        && validScore(skills.RUSHING_OUT) && validScore(skills.FOOTWORK)
+        && validScore(skills.TEAMWORK);
+    }
+
     function commentData(commentId) {
       return get(/databases/$(database)/documents/comentarios/$(commentId)).data;
     }
@@ -124,8 +149,12 @@ service cloud.firestore {
       }
 
       allow update: if signedIn() && upcoming(resource.data)
-        && onlyChanges(['jugadores', 'estado']) && rosterStateValid()
-        && (authorizedAddition() || authorizedRemoval());
+        && ((onlyChanges(['jugadores', 'estado']) && rosterStateValid()
+              && (authorizedAddition() || authorizedRemoval()))
+          || (uid() == resource.data.anfitrionId
+            && ((onlyChanges(['estado']) && request.resource.data.estado == 'CANCELLED')
+              || (onlyChanges(['descripcion']) && request.resource.data.descripcion is string
+                && request.resource.data.descripcion.size() <= 200))));
 
       allow delete: if false;
     }
@@ -264,7 +293,11 @@ service cloud.firestore {
     // Autoevaluación ("Cómo me veo"): la ven todos, la edita su dueño.
     match /estadisticas/{userId} {
       allow read: if signedIn();
-      allow write: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && validFieldSkills(request.resource.data.habilidadesCampo)
+        && (request.resource.data.get('habilidadesArquero', null) == null
+          || validGoalkeeperSkills(request.resource.data.habilidadesArquero));
+      allow delete: if isOwner(userId);
     }
 
     // Calificaciones: calificaciones/{partidoId}_{evaluadorId}_{evaluadoId}.
@@ -275,7 +308,13 @@ service cloud.firestore {
         && request.resource.data.evaluadorId == uid()
         && request.resource.data.evaluadoId != uid()
         && ratingId == request.resource.data.partidoId + '_' + uid() + '_' + request.resource.data.evaluadoId
-        && request.resource.data.rol in ['FIELD', 'GOALKEEPER']
+        && ((request.resource.data.rol == 'FIELD'
+            && validFieldSkills(request.resource.data.habilidadesCampo)
+            && request.resource.data.habilidadesArquero == {})
+          || (request.resource.data.rol == 'GOALKEEPER'
+            && validGoalkeeperSkills(request.resource.data.habilidadesArquero)
+            && request.resource.data.habilidadesCampo == {}))
+        && matchFinished(matchData(request.resource.data.partidoId))
         && uid() in matchData(request.resource.data.partidoId).jugadores
         && request.resource.data.evaluadoId in matchData(request.resource.data.partidoId).jugadores;
       allow delete: if false;
@@ -294,6 +333,7 @@ service cloud.firestore {
         && request.resource.data.texto is string
         && request.resource.data.texto.size() > 0
         && request.resource.data.texto.size() <= 200
+        && matchFinished(matchData(request.resource.data.partidoId))
         && uid() in matchData(request.resource.data.partidoId).jugadores
         && request.resource.data.jugadorId in matchData(request.resource.data.partidoId).jugadores;
       allow delete: if signedIn() && (resource == null || resource.data.autorId == uid());

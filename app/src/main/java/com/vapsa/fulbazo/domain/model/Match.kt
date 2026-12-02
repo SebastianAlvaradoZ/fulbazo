@@ -32,7 +32,18 @@ data class Match(
     val playerIds: List<String>,
     val description: String = "",
 ) {
+    fun canJoin(now: LocalDateTime): Boolean =
+        status in setOf(MatchStatus.OPEN, MatchStatus.FULL) && dateTime.isAfter(now)
+
+    fun isFinishedAt(now: LocalDateTime): Boolean =
+        status == MatchStatus.FINISHED ||
+            (status != MatchStatus.CANCELLED && !dateTime.plusMinutes(DEFAULT_DURATION_MINUTES).isAfter(now))
+
     val spotsLeft: Int get() = (slots - playerIds.size).coerceAtLeast(0)
+
+    companion object {
+        const val DEFAULT_DURATION_MINUTES = 90L
+    }
 }
 
 /** Datos para crear un partido. */

@@ -7,7 +7,6 @@ import com.vapsa.fulbazo.domain.repository.ParticipationPermissionException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vapsa.fulbazo.domain.model.JoinRequestStatus
-import com.vapsa.fulbazo.domain.model.MatchStatus
 import com.vapsa.fulbazo.domain.repository.AuthRepository
 import com.vapsa.fulbazo.domain.repository.CourtRepository
 import com.vapsa.fulbazo.domain.repository.JoinRequestRepository
@@ -92,7 +91,8 @@ class MatchDetailViewModel(
                 .sortedByDescending { it == match.hostId }
                 .mapNotNull { id -> players[id]?.let { PlayerItem(it, isHost = id == match.hostId) } },
             role = role,
-            isFinished = match.status == MatchStatus.FINISHED || !match.dateTime.isAfter(now()),
+            isFinished = match.isFinishedAt(now()),
+            isOpenForActions = match.canJoin(now()),
             myPendingRequestId = myRequest?.takeIf { it.status == JoinRequestStatus.PENDING }?.id,
             pendingRequests = if (role == ViewerRole.HOST) {
                 requests
@@ -122,6 +122,18 @@ class MatchDetailViewModel(
             initialValue = MatchDetailUiState(),
         )
 
+    fun cancelMatch() {
+        val hostId = userId ?: return
+        if (uiState.value.role != ViewerRole.HOST || !uiState.value.isOpenForActions) return
+        runOwnAction(MatchDetailMessage.MATCH_CANCELLED) { matchRepository.cancelMatch(matchId, hostId) }
+    }
+
+    fun editDescription(description: String) {
+        val hostId = userId ?: return
+        if (uiState.value.role != ViewerRole.HOST || !uiState.value.isOpenForActions) return
+        runOwnAction(MatchDetailMessage.MATCH_UPDATED) { matchRepository.updateDescription(matchId, hostId, description) }
+    }
+
     fun requestToJoin() = runOwnAction(MatchDetailMessage.REQUEST_SENT) {
         joinRequestRepository.sendRequest(matchId, requireNotNull(userId))
     }
@@ -138,7 +150,7 @@ class MatchDetailViewModel(
     /** Solo el anfitrión: al aceptar, el jugador entra si todavía hay cupo. */
     fun respondToRequest(requestId: String, accept: Boolean) {
         val state = uiState.value
-        if (state.role != ViewerRole.HOST || requestId in busyRequestIds.value) return
+        if (state.role != ViewerRole.HOST || !state.isOpenForActions || requestId in busyRequestIds.value) return
         if (state.pendingRequests.none { it.requestId == requestId }) return
 
         busyRequestIds.update { it + requestId }

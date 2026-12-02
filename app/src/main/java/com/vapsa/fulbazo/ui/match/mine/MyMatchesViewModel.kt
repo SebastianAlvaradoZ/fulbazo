@@ -92,7 +92,7 @@ class MyMatchesViewModel(
             val courtsById = courts.associateBy { it.id }
             val matchesById = matches.associateBy { it.id }
             val mine = matches.filter { userId != null && userId in it.playerIds }
-            val (past, future) = mine.partition { it.status == MatchStatus.FINISHED || !it.dateTime.isAfter(now()) }
+            val (past, future) = mine.partition { it.status == MatchStatus.CANCELLED || it.isFinishedAt(now()) }
 
             MyMatchesUiState(
                 isLoading = false,
@@ -105,7 +105,9 @@ class MyMatchesViewModel(
                     .map { request ->
                         MyRequestItem(
                             requestId = request.id,
-                            status = request.status,
+                            status = if (request.status == JoinRequestStatus.PENDING &&
+                                matchesById[request.matchId]?.status == MatchStatus.CANCELLED
+                            ) JoinRequestStatus.CANCELLED else request.status,
                             match = matchesById[request.matchId]?.toItem(courtsById, players, userId),
                         )
                     },

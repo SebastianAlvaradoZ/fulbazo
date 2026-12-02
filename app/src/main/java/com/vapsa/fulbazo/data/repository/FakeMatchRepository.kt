@@ -134,6 +134,21 @@ class FakeMatchRepository(
         return Result.success(Unit)
     }
 
+    override suspend fun cancelMatch(matchId: String, hostId: String): Result<Unit> =
+        updateUpcoming(matchId, hostId) { it.copy(status = MatchStatus.CANCELLED) }
+
+    override suspend fun updateDescription(matchId: String, hostId: String, description: String): Result<Unit> =
+        updateUpcoming(matchId, hostId) { it.copy(description = description.trim().take(NewMatch.MAX_DESCRIPTION_LENGTH)) }
+
+    private fun updateUpcoming(matchId: String, hostId: String, transform: (Match) -> Match): Result<Unit> =
+        runCatching {
+            matches.update { list ->
+                val match = list.first { it.id == matchId }
+                check(match.hostId == hostId && match.canJoin(LocalDateTime.now()))
+                list.map { if (it.id == matchId) transform(it) else it }
+            }
+        }
+
     override suspend fun leaveMatch(matchId: String, userId: String): Result<Unit> {
         delay(latencyMillis)
         val match = matches.value.firstOrNull { it.id == matchId }

@@ -133,7 +133,7 @@ class RatePlayersViewModel(
         myRatings = ratings
         val match = matches.firstOrNull { it.id == matchId }
             ?: return@combine RatePlayersUiState(isLoading = false, notFound = true)
-        val finished = match.status == MatchStatus.FINISHED || !match.dateTime.isAfter(now())
+        val finished = match.isFinishedAt(now())
         val played = userId != null && userId in match.playerIds
         if (!finished || !played) return@combine RatePlayersUiState(isLoading = false, notAllowed = true)
 

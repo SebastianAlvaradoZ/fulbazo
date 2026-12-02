@@ -72,7 +72,9 @@ class InvitationsViewModel @Inject constructor(
             InvitationItem(
                 invitationId = invitation.id,
                 fromNickname = players[invitation.fromUserId]?.nickname ?: invitation.fromUserId,
-                status = invitation.status,
+                status = if (invitation.status == InvitationStatus.PENDING &&
+                    matchesById[invitation.matchId]?.status == com.vapsa.fulbazo.domain.model.MatchStatus.CANCELLED
+                ) InvitationStatus.CANCELLED else invitation.status,
                 match = matchesById[invitation.matchId]?.toItem(courtsById, players, userId),
             )
         }

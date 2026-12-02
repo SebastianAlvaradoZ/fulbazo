@@ -6,6 +6,7 @@ enum class InvitationStatus {
     PENDING,
     ACCEPTED,
     DECLINED,
+    CANCELLED,
 }
 
 /** Invitación de un jugador a otro para unirse a un partido. */

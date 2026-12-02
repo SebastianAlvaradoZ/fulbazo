@@ -182,6 +182,7 @@ private fun InvitationCardContent(
                 }
             }
             InvitationStatus.ACCEPTED -> StatusText(stringResource(R.string.invitations_accepted))
+            InvitationStatus.CANCELLED -> StatusText(stringResource(R.string.match_card_cancelled))
             InvitationStatus.DECLINED -> StatusText(stringResource(R.string.invitations_declined))
         }
     }

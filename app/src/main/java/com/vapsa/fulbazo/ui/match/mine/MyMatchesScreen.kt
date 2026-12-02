@@ -188,7 +188,7 @@ private fun LazyListScope.historyTab(uiState: MyMatchesUiState, actions: MyMatch
     }
     items(uiState.history, key = { it.matchId }) { match ->
         MatchCard(match, onClick = { actions.onOpenMatch(match.matchId) }) {
-            OutlinedButton(
+            if (match.status != com.vapsa.fulbazo.domain.model.MatchStatus.CANCELLED) OutlinedButton(
                 onClick = { actions.onRateMatch(match.matchId) },
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -202,5 +202,6 @@ private val JoinRequestStatus.labelRes: Int
     get() = when (this) {
         JoinRequestStatus.PENDING -> R.string.my_matches_status_pending
         JoinRequestStatus.ACCEPTED -> R.string.my_matches_status_accepted
+        JoinRequestStatus.CANCELLED -> R.string.match_card_cancelled
         JoinRequestStatus.REJECTED -> R.string.my_matches_status_rejected
     }

@@ -420,4 +420,8 @@
     <string name="account_network_error">No se pudo conectar. Comprueba tu conexión e inténtalo de nuevo.</string>
     <string name="participation_closed">Este partido ya no admite jugadores.</string>
     <string name="participation_permission">No tienes permiso para cambiar esta participación.</string>
+    <string name="match_cancel_title">Cancelar partido</string>
+    <string name="match_cancel_explanation">El partido aparecerá como cancelado y ya no se aceptarán solicitudes ni invitaciones.</string>
+    <string name="match_edit_description">Editar descripción</string>
+    <string name="match_description_updated">Descripción actualizada.</string>
 </resources>

@@ -83,6 +83,27 @@ class FirestoreMatchRepository @Inject constructor(
         }.await()
     }
 
+    override suspend fun cancelMatch(matchId: String, hostId: String): Result<Unit> =
+        updateUpcomingMatch(matchId, hostId, "estado", MatchStatus.CANCELLED.name)
+
+    override suspend fun updateDescription(matchId: String, hostId: String, description: String): Result<Unit> =
+        updateUpcomingMatch(matchId, hostId, "descripcion", description.trim().take(NewMatch.MAX_DESCRIPTION_LENGTH))
+
+    private suspend fun updateUpcomingMatch(matchId: String, hostId: String, field: String, value: String): Result<Unit> =
+        writer.write(TAG) {
+            firestore.runTransaction<Unit> { tx ->
+                val ref = matches.document(matchId)
+                val match = tx.get(ref).toMatch() ?: throw NoSuchElementException("El partido no existe")
+                check(match.hostId == hostId)
+                if (field == "estado" && match.status == MatchStatus.CANCELLED) return@runTransaction
+                if (!match.canJoin(java.time.LocalDateTime.now(java.time.ZoneId.of("America/Lima")))) {
+                    throw com.vapsa.fulbazo.domain.repository.MatchClosedException()
+                }
+                tx.update(ref, field, value)
+                Unit
+            }.await()
+        }.mapParticipationError()
+
     override suspend fun leaveMatch(matchId: String, userId: String): Result<Unit> = writer.write(TAG) {
         firestore.runTransaction<Unit> { tx ->
             val ref = matches.document(matchId)

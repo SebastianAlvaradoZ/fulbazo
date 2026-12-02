@@ -14,7 +14,7 @@ import java.time.ZoneId
 
 internal fun Match.withParticipant(userId: String, now: LocalDateTime): Match {
     if (userId in playerIds) return this
-    if (status !in setOf(MatchStatus.OPEN, MatchStatus.FULL) || !dateTime.isAfter(now)) {
+    if (!canJoin(now)) {
         throw MatchClosedException()
     }
     if (spotsLeft == 0) throw MatchFullException()
