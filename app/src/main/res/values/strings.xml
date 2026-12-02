@@ -525,4 +525,32 @@
 
     <!-- Esqueletos de carga -->
     <string name="loading">Cargando</string>
+
+    <!-- Chat del partido -->
+    <string name="chat_title">Chat del partido</string>
+    <string name="chat_open">Chat del partido</string>
+    <plurals name="chat_unread">
+        <item quantity="one">Chat del partido, %1$d mensaje nuevo</item>
+        <item quantity="other">Chat del partido, %1$d mensajes nuevos</item>
+    </plurals>
+    <string name="chat_placeholder">Escribe un mensaje</string>
+    <string name="chat_send">Enviar</string>
+    <plurals name="chat_remaining">
+        <item quantity="one">Queda %1$d carácter</item>
+        <item quantity="other">Quedan %1$d caracteres</item>
+    </plurals>
+    <string name="chat_empty_title">Todavía no hay mensajes</string>
+    <string name="chat_empty">Saluda a tu equipo y pónganse de acuerdo: quién lleva pelota, qué polo usar…</string>
+    <string name="chat_not_member">Solo el anfitrión y los jugadores del partido pueden ver este chat.</string>
+    <string name="chat_load_error">No se pudo cargar el chat</string>
+    <string name="chat_send_failed">No se pudo enviar el mensaje. Inténtalo de nuevo</string>
+    <string name="chat_closed_cancelled">El partido se canceló: el chat queda solo para leer.</string>
+    <string name="chat_closed_finished">El partido terminó: el chat queda solo para leer.</string>
+    <string name="chat_today">Hoy</string>
+    <string name="chat_yesterday">Ayer</string>
+    <string name="chat_unknown_player">Jugador</string>
+    <string name="chat_delete_title">Eliminar mensaje</string>
+    <string name="chat_delete_text">El mensaje se borrará para todos.</string>
+    <string name="chat_message_description">%1$s: %2$s. %3$s</string>
+    <string name="chat_message_mine_description">Tú: %1$s. %2$s</string>
 </resources>

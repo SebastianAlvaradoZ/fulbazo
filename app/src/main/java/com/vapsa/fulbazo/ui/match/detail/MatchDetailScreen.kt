@@ -79,6 +79,7 @@ import com.vapsa.fulbazo.ui.theme.OnBrand
 import com.vapsa.fulbazo.ui.theme.Spacing
 import com.vapsa.fulbazo.ui.theme.brandGradient
 import com.vapsa.fulbazo.ui.components.SkeletonLayout
+import com.vapsa.fulbazo.ui.match.chat.MatchChatButton
 
 @Composable
 fun MatchDetailRoute(
@@ -86,6 +87,7 @@ fun MatchDetailRoute(
     onNavigateBack: () -> Unit,
     onOpenPlayer: (playerId: String) -> Unit,
     onRatePlayers: () -> Unit,
+    onOpenChat: () -> Unit = {},
     viewModel: MatchDetailViewModel = hiltViewModel<MatchDetailViewModel, MatchDetailViewModel.Factory>(
         key = "match-$matchId",
     ) { factory -> factory.create(matchId) },
@@ -137,6 +139,7 @@ fun MatchDetailRoute(
         ),
         requestSummary = { playerId -> RequestAiSummary(playerId) },
         teamsSection = { TeamBuilderSection(matchId = matchId, playerCount = uiState.playersCount) },
+        chatSection = { MatchChatButton(matchId = matchId, onOpenChat = onOpenChat) },
     )
 }
 
@@ -164,6 +167,8 @@ fun MatchDetailScreen(
     requestSummary: @Composable (playerId: String) -> Unit = {},
     /** "Armar equipos con IA" (solo el anfitrión). */
     teamsSection: @Composable () -> Unit = {},
+    /** Botón del chat del partido (solo anfitrión y jugadores). */
+    chatSection: @Composable () -> Unit = {},
 ) {
     var confirmCancellation by remember { mutableStateOf(false) }
     var descriptionDraft by remember { mutableStateOf<String?>(null) }
@@ -310,6 +315,9 @@ fun MatchDetailScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     item { MatchCard(match) }
+                    if (uiState.role == ViewerRole.HOST || uiState.role == ViewerRole.PLAYER) {
+                        item { chatSection() }
+                    }
                     if (uiState.isFinished) {
                         item { HelperText(stringResource(R.string.match_detail_finished)) }
                         // Quien jugó el partido puede evaluar a sus compañeros.
