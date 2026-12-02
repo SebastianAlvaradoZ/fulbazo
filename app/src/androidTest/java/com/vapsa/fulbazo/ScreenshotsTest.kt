@@ -69,6 +69,8 @@ class ScreenshotsTest {
 
     @Test
     fun captureMainScreens() {
+        waitForText("Iniciar sesión")
+        capture("login")
         composeRule.onNode(hasText("Correo electrónico") and hasSetTextAction()).performTextInput("demo@fulbazo.com")
         composeRule.onNode(hasText("Contraseña") and hasSetTextAction()).performTextInput("demo123")
         composeRule.onNodeWithText("Iniciar sesión").performClick()
@@ -84,8 +86,20 @@ class ScreenshotsTest {
 
         // La lista quedó desplazada: se espera la barra de navegación, que siempre se ve.
         waitForText("Amigos")
+        composeRule.onNodeWithText("Crear partido", useUnmergedTree = true).performClick()
+        waitForText("Arma tu próximo partido")
+        capture("crear_partido")
+        composeRule.activity.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+
+        waitForText("Amigos")
+        composeRule.onNodeWithText("Partidos").performClick()
+        waitForText("Tu actividad dentro de la cancha")
+        capture("mis_partidos")
+
         composeRule.onNodeWithText("Amigos").performClick()
+        waitForText("Mi comunidad")
         waitForText("carlitos10")
+        capture("amigos")
         composeRule.onNode(hasText("carlitos10") and hasClickAction()).performClick()
         waitForText("Perfil del jugador")
         waitForText("Sus compañeros destacan")
