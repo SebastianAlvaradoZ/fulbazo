@@ -164,3 +164,25 @@ test('un partido histórico basta para impedir cambios de perfil y de historial'
   assert.ok((await profile.get()).exists);
   assert.deepEqual((await past.get()).get('jugadores'), [uid, 'borrado-control']);
 });
+
+test('Auth de prueba emite un enlace de recuperación y permite cambiar la contraseña', async () => {
+  const uid = 'recuperacion-auth';
+  await disposable(uid);
+  const base = `http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}`;
+  const post = (action, body) => fetch(
+    `${base}/identitytoolkit.googleapis.com/v1/accounts:${action}?key=demo-key`,
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) },
+  );
+  const email = credentials(uid).email;
+  const sent = await post('sendOobCode', { requestType: 'PASSWORD_RESET', email });
+  assert.equal(sent.status, 200, await sent.text());
+  const codes = await (await fetch(`${base}/emulator/v1/projects/${projectId}/oobCodes`)).json();
+  const reset = codes.oobCodes.find((entry) => entry.email === email && entry.requestType === 'PASSWORD_RESET');
+  assert.ok(reset?.oobCode);
+  const newPassword = 'nueva-clave-solo-emulador-123';
+  const change = await post('resetPassword', { oobCode: reset.oobCode, newPassword });
+  assert.equal(change.status, 200, await change.text());
+  assert.equal((await signIn(uid)).status, 400);
+  const recovered = await post('signInWithPassword', { email, password: newPassword, returnSecureToken: true });
+  assert.equal(recovered.status, 200);
+});
