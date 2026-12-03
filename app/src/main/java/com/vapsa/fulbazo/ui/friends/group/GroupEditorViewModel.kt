@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.catch
 
 enum class GroupNameError { REQUIRED, TOO_LONG }
 
@@ -67,7 +68,10 @@ class GroupEditorViewModel @AssistedInject constructor(
                 friendRepository.observeFriendIds(ownerId),
             ) { players, friendIds ->
                 friendIds.mapNotNull { players[it] }.sortedBy { it.nickname.lowercase() }
-            }.collect { friends ->
+            }
+                // Si no cargan los amigos, igual se muestra el formulario (sin quedarse cargando).
+                .catch { emit(emptyList()) }
+                .collect { friends ->
                 _uiState.update { state ->
                     val firstLoad = state.isLoading
                     state.copy(

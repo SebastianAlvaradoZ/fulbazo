@@ -12,6 +12,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import com.vapsa.fulbazo.domain.repository.FriendRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import org.junit.Assert.assertFalse
 
 class GroupEditorViewModelTest {
 
@@ -30,6 +34,20 @@ class GroupEditorViewModelTest {
             FakeFriendRepository(latencyMillis = 0),
             groupRepository,
         )
+    }
+
+    @Test
+    fun friendsFailToLoad_formStillShowsAndAcceptsAName() = runTest {
+        authRepository.login("demo@fulbazo.com", "demo123")
+        val failingFriends = object : FriendRepository by FakeFriendRepository(latencyMillis = 0) {
+            override fun observeFriendIds(userId: String): Flow<Set<String>> = flow { throw IllegalStateException("sin permiso") }
+        }
+        val viewModel = GroupEditorViewModel(null, authRepository, FakePlayerRepository(authRepository), failingFriends, groupRepository)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isLoading)
+        viewModel.onNameChange("Los del sábado")
+        assertEquals("Los del sábado", viewModel.uiState.value.name)
     }
 
     @Test
