@@ -513,6 +513,7 @@ Ficha del proyecto en Vitrina: **[Fulbazo: app para organizar partidos de fútbo
 | Vanessa Coyla | [@ariadnacoyla-max](https://github.com/ariadnacoyla-max) | Rediseño de Amigos, Mis partidos, Invitaciones, Crear partido y grupos; recordatorios antes del partido; corrección de permisos en perfiles |
 | Patrick Vizcarra | [@patrickvizcarra-ux](https://github.com/patrickvizcarra-ux) | Cancelar, reprogramar y cerrar partidos; recuperar contraseña; reglas de Firestore más estrictas y sus pruebas; privacidad de datos enviados a la IA |
 | Alim Urure | [@alimurure](https://github.com/alimurure) | Estilos de botones, tarjetas, avatares y anillo de puntaje |
+| Jessica Hancco | [@Jessyhv](https://github.com/Jessyhv) | Pruebas / QA: probó la app a mano en dispositivos y reportó errores (no modificó código) |
 
 ---
 
