@@ -23,6 +23,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vapsa.fulbazo.R
+import com.vapsa.fulbazo.ui.theme.glow
+import com.vapsa.fulbazo.ui.theme.isDarkSurface
 import com.vapsa.fulbazo.domain.model.SkillScale
 
 /**
@@ -44,7 +46,14 @@ fun ScoreRing(
         animationSpec = tween(durationMillis = 800),
         label = "scoreRing",
     )
-    Box(modifier.size(size), contentAlignment = Alignment.Center) {
+    // Halo suave del color del puntaje, más marcado en el tema oscuro.
+    val glowAlpha = if (isDarkSurface()) 0.35f else 0.12f
+    Box(
+        modifier
+            .size(size)
+            .glow(progressColor, radius = size / 5, cornerRadius = size / 2, alpha = glowAlpha * progress),
+        contentAlignment = Alignment.Center,
+    ) {
         CircularProgressIndicator(
             progress = { progress },
             modifier = Modifier.size(size),

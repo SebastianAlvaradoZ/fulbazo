@@ -77,13 +77,16 @@ internal val DarkColorScheme = darkColorScheme(
     surfaceContainerHighest = SurfaceContainerHighestDark,
 )
 
-/** Esquinas redondeadas un poco más marcadas que las de Material por defecto. */
+/**
+ * Esquinas bien redondeadas: tarjetas de 24 dp y hojas inferiores de 28 dp, para
+ * que la app se vea pulida y nada "cuadrada".
+ */
 private val FulbazoShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(16.dp),
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(20.dp),
     large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(32.dp),
+    extraLarge = RoundedCornerShape(28.dp),
 )
 
 /**
