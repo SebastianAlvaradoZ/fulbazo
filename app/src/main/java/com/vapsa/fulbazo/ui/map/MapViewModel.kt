@@ -18,6 +18,10 @@ import com.vapsa.fulbazo.ui.match.MatchItem
 import com.vapsa.fulbazo.ui.match.toItem
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -57,11 +61,10 @@ data class MapUiState(
     val selectedCourtId: String? = null,
     /** Distrito elegido en el filtro, o `null` para ver todos. Se combina con la losa. */
     val selectedDistrict: String? = null,
-    /**
-     * Losas ocupadas: con un partido (no cancelado) en curso o que empieza dentro de la
-     * próxima hora. En el mapa van en rojo; las demás, libres, en verde.
-     */
+    /** Losas con un partido en juego ahora mismo: en el mapa van en rojo. */
     val occupiedCourtIds: Set<String> = emptySet(),
+    /** Losas con un partido que empieza dentro de la próxima hora: en ámbar. Las demás, en verde. */
+    val soonCourtIds: Set<String> = emptySet(),
     /** Losa abierta en la hoja de detalle, o `null` si está cerrada. */
     val openedCourtId: String? = null,
     val locationPermission: LocationPermission = LocationPermission.UNKNOWN,
@@ -115,6 +118,8 @@ class MapViewModel(
     private val locationRepository: LocationRepository,
     private val mapsConfigured: Boolean = true,
     private val now: () -> LocalDateTime = { LocalDateTime.now() },
+    /** Cada cuánto se revisa qué losas están en juego (aunque no cambien los datos); las pruebas no lo repiten. */
+    private val ticker: Flow<Unit> = flowOf(Unit),
 ) : ViewModel() {
 
     /** Constructor que usa Hilt; las pruebas usan el principal para fijar la hora y los tiempos. */
@@ -132,6 +137,7 @@ class MapViewModel(
         locationRepository = locationRepository,
         mapsConfigured = BuildConfig.HAS_MAPS_API_KEY,
         now = { LocalDateTime.now() },
+        ticker = minuteTicker(),
     )
 
     private val selectedCourtId = MutableStateFlow<String?>(null)
@@ -147,12 +153,14 @@ class MapViewModel(
     private val content = reloadMatches.flatMapLatest {
         combine(
             courtRepository.observeCourts(),
-            matchRepository.observeMatches(),
+            // Con el reloj, una losa pasa a roja cuando empieza el partido y vuelve a verde al terminar.
+            combine(matchRepository.observeMatches(), ticker) { matches, _ -> matches },
             playerRepository.observePlayers(),
             authRepository.currentUser,
             userLocation,
         ) { courts, matches, players, user, location ->
             val courtsById = courts.associateBy { it.id }
+            val activity = courtActivity(matches, now())
             val upcoming = matches
                 .filter { it.status == MatchStatus.OPEN && it.dateTime.isAfter(now()) }
                 .map { match ->
@@ -166,7 +174,8 @@ class MapViewModel(
                 courts = courts,
                 matches = upcoming,
                 matchCountByCourt = upcoming.groupingBy { it.courtId }.eachCount(),
-                occupiedCourtIds = occupiedCourtIds(matches, now()),
+                occupiedCourtIds = activity.filterValues { it == CourtActivity.IN_PLAY }.keys,
+                soonCourtIds = activity.filterValues { it == CourtActivity.STARTING_SOON }.keys,
                 userLocation = location,
             )
         }
@@ -254,19 +263,43 @@ class MapViewModel(
     }
 }
 
-/**
- * Losas con un partido no cancelado en curso (dura [Match.DEFAULT_DURATION_MINUTES]) o
- * que empieza dentro de la próxima hora.
- */
+/** Qué pasa ahora en una losa con partido. */
+enum class CourtActivity {
+    /** Hay un partido jugándose (dura [Match.DEFAULT_DURATION_MINUTES]). */
+    IN_PLAY,
+
+    /** Un partido empieza dentro de [OCCUPIED_AHEAD_MINUTES] minutos. */
+    STARTING_SOON,
+}
+
+/** Partido abierto o lleno que se está jugando en [now]. Uno finalizado o cancelado ya no ocupa la losa. */
+internal fun Match.isInPlayAt(now: LocalDateTime): Boolean =
+    (status == MatchStatus.OPEN || status == MatchStatus.FULL) &&
+        !dateTime.isAfter(now) && dateTime.plusMinutes(Match.DEFAULT_DURATION_MINUTES).isAfter(now)
+
+/** Partido abierto o lleno que empieza dentro de la próxima hora. */
+internal fun Match.startsSoonAt(now: LocalDateTime): Boolean =
+    (status == MatchStatus.OPEN || status == MatchStatus.FULL) &&
+        dateTime.isAfter(now) && dateTime.isBefore(now.plusMinutes(OCCUPIED_AHEAD_MINUTES))
+
+/** Losas con partido en juego o por empezar; si tiene las dos cosas, cuenta "en juego". */
+internal fun courtActivity(matches: List<Match>, now: LocalDateTime): Map<String, CourtActivity> {
+    val inPlay = matches.filter { it.isInPlayAt(now) }.map { it.courtId }.toSet()
+    val soon = matches.filter { it.startsSoonAt(now) }.map { it.courtId }.toSet() - inPlay
+    return inPlay.associateWith { CourtActivity.IN_PLAY } + soon.associateWith { CourtActivity.STARTING_SOON }
+}
+
+/** Losas en juego o que empiezan dentro de la próxima hora (para el selector de Crear partido). */
 internal fun occupiedCourtIds(matches: List<Match>, now: LocalDateTime): Set<String> =
-    matches
-        .filter { it.status != MatchStatus.CANCELLED }
-        .filter { match ->
-            match.dateTime.isBefore(now.plusMinutes(OCCUPIED_AHEAD_MINUTES)) &&
-                match.dateTime.plusMinutes(Match.DEFAULT_DURATION_MINUTES).isAfter(now)
-        }
-        .map { it.courtId }
-        .toSet()
+    courtActivity(matches, now).keys
+
+/** Emite al instante y luego cada minuto. */
+internal fun minuteTicker(): Flow<Unit> = flow {
+    while (true) {
+        emit(Unit)
+        delay(60_000)
+    }
+}
 
 /** Una losa se marca ocupada desde una hora antes del partido. */
 internal const val OCCUPIED_AHEAD_MINUTES = 60L

@@ -236,6 +236,7 @@ fun MapScreen(
                     courts = uiState.visibleCourts,
                     matchCountByCourt = uiState.matchCountByCourt,
                     occupiedCourtIds = uiState.occupiedCourtIds,
+                    soonCourtIds = uiState.soonCourtIds,
                     selectedCourtId = uiState.selectedCourtId,
                     selectedDistrict = uiState.selectedDistrict,
                     showMyLocation = uiState.locationPermission == LocationPermission.GRANTED,
@@ -249,6 +250,7 @@ fun MapScreen(
                     courts = uiState.visibleCourts,
                     matchCountByCourt = uiState.matchCountByCourt,
                     occupiedCourtIds = uiState.occupiedCourtIds,
+                    soonCourtIds = uiState.soonCourtIds,
                     selectedCourtId = uiState.selectedCourtId,
                     onCourtClick = actions.onOpenCourt,
                     modifier = mapModifier,
@@ -483,6 +485,7 @@ private fun CourtsGoogleMap(
     courts: List<Court>,
     matchCountByCourt: Map<String, Int>,
     occupiedCourtIds: Set<String>,
+    soonCourtIds: Set<String>,
     selectedCourtId: String?,
     selectedDistrict: String?,
     showMyLocation: Boolean,
@@ -557,12 +560,15 @@ private fun CourtsGoogleMap(
                 cameraPositionState = cameraPositionState,
                 onCourtClick = onCourtClick, // Abre la hoja de la losa.
                 matchCountByCourt = matchCountByCourt,
+                soonCourtIds = soonCourtIds,
+                occupiedLabel = stringResource(R.string.map_legend_in_play),
             )
         }
         CourtLegend(
             Modifier
                 .align(Alignment.TopStart)
                 .padding(12.dp),
+            showInPlayAndSoon = true,
         )
         if (!mapLoaded) {
             Surface(
@@ -592,6 +598,7 @@ private fun CourtsGridFallback(
     courts: List<Court>,
     matchCountByCourt: Map<String, Int>,
     occupiedCourtIds: Set<String>,
+    soonCourtIds: Set<String>,
     selectedCourtId: String?,
     onCourtClick: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -630,6 +637,7 @@ private fun CourtsGridFallback(
                         court = court,
                         matchCount = matchCountByCourt[court.id] ?: 0,
                         occupied = court.id in occupiedCourtIds,
+                        soon = court.id in soonCourtIds,
                         selected = court.id == selectedCourtId,
                         onClick = { onCourtClick(court.id) },
                         // El área táctil (48 dp) se centra en el punto de la losa.
@@ -659,6 +667,7 @@ private fun CourtMarker(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    soon: Boolean = false,
 ) {
     val hasMatches = matchCount > 0
     val dotSize by animateDpAsState(targetValue = if (selected) 26.dp else if (hasMatches) 18.dp else 12.dp, label = "markerSize")
@@ -674,7 +683,11 @@ private fun CourtMarker(
         Surface(
             modifier = Modifier.size(dotSize),
             shape = CircleShape,
-            color = if (occupied) CourtOccupiedColor else CourtFreeColor,
+            color = when {
+                occupied -> CourtOccupiedColor
+                soon -> CourtSoonColor
+                else -> CourtFreeColor
+            },
             border = BorderStroke(2.dp, if (selected) MaterialTheme.colorScheme.tertiary else Color.White),
         ) {}
     }

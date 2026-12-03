@@ -1,6 +1,8 @@
 package com.vapsa.fulbazo.ui.court
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -22,8 +24,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -38,6 +43,9 @@ import com.vapsa.fulbazo.ui.components.LoadingState
 import com.vapsa.fulbazo.ui.components.PhaseCrossfade
 import com.vapsa.fulbazo.ui.components.ScreenPhase
 import com.vapsa.fulbazo.ui.match.MatchCard
+import com.vapsa.fulbazo.ui.map.CourtFreeColor
+import com.vapsa.fulbazo.ui.map.CourtOccupiedColor
+import com.vapsa.fulbazo.ui.map.CourtSoonColor
 
 /**
  * Hoja inferior con el detalle de una losa. Se abre al tocar una losa en el
@@ -111,6 +119,7 @@ fun CourtDetailContent(
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    CourtStatusPill(uiState)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
                             stringResource(if (court.hasLighting) R.string.court_lighting_yes else R.string.court_lighting_no),
@@ -145,4 +154,27 @@ fun CourtDetailContent(
             }
         }
     }
+}
+
+/** "En juego hasta las 20:30" (rojo), "Partido a las 19:00" (ámbar) o "Libre ahora" (verde), como en el mapa. */
+@Composable
+private fun CourtStatusPill(uiState: CourtDetailUiState) {
+    val formatter = remember { java.time.format.DateTimeFormatter.ofPattern("HH:mm") }
+    val inPlayUntil = uiState.inPlayUntil
+    val soonAt = uiState.startsSoonAt
+    val (color, text) = when {
+        inPlayUntil != null -> CourtOccupiedColor to stringResource(R.string.court_status_in_play, inPlayUntil.format(formatter))
+        soonAt != null -> CourtSoonColor to stringResource(R.string.court_status_soon, soonAt.format(formatter))
+        else -> CourtFreeColor to stringResource(R.string.court_status_free)
+    }
+    Text(
+        text,
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(color)
+            .padding(horizontal = 12.dp, vertical = 5.dp),
+        color = Color.White,
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.Bold,
+    )
 }

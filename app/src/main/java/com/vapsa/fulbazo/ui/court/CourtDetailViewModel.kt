@@ -3,7 +3,10 @@ package com.vapsa.fulbazo.ui.court
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vapsa.fulbazo.domain.model.Court
+import com.vapsa.fulbazo.domain.model.Match
 import com.vapsa.fulbazo.domain.model.MatchStatus
+import com.vapsa.fulbazo.ui.map.isInPlayAt
+import com.vapsa.fulbazo.ui.map.startsSoonAt
 import com.vapsa.fulbazo.domain.repository.AuthRepository
 import com.vapsa.fulbazo.domain.repository.CourtRepository
 import com.vapsa.fulbazo.domain.repository.MatchRepository
@@ -32,6 +35,10 @@ data class CourtDetailUiState(
     val court: Court? = null,
     /** Partidos futuros (abiertos o llenos) en esta losa, del más cercano al más lejano. */
     val upcomingMatches: List<MatchItem> = emptyList(),
+    /** Hay un partido jugándose: hasta qué hora (rojo en el mapa). */
+    val inPlayUntil: LocalDateTime? = null,
+    /** Un partido empieza dentro de la próxima hora: a qué hora (ámbar en el mapa). */
+    val startsSoonAt: LocalDateTime? = null,
 )
 
 /**
@@ -77,9 +84,14 @@ class CourtDetailViewModel(
         ) { courts, matches, players, user ->
             val court = courts.firstOrNull { it.id == courtId }
                 ?: return@combine CourtDetailUiState(isLoading = false, notFound = true)
+            val here = matches.filter { it.courtId == courtId }
+            val current = now()
             CourtDetailUiState(
                 isLoading = false,
                 court = court,
+                inPlayUntil = here.filter { it.isInPlayAt(current) }
+                    .maxOfOrNull { it.dateTime.plusMinutes(Match.DEFAULT_DURATION_MINUTES) },
+                startsSoonAt = here.filter { it.startsSoonAt(current) }.minOfOrNull { it.dateTime },
                 upcomingMatches = matches
                     .filter {
                         it.courtId == courtId &&

@@ -636,5 +636,10 @@
     <string name="map_filter_no_results">Ninguna losa coincide</string>
     <string name="map_legend_free">Libre</string>
     <string name="map_legend_occupied">Ocupada</string>
+    <string name="map_legend_in_play">En juego</string>
+    <string name="map_legend_soon">En menos de 1 h</string>
+    <string name="court_status_in_play">En juego hasta las %1$s</string>
+    <string name="court_status_soon">Partido a las %1$s</string>
+    <string name="court_status_free">Libre ahora</string>
     <string name="map_court_marker_state">%1$s, %2$s, %3$d partidos próximos</string>
 </resources>

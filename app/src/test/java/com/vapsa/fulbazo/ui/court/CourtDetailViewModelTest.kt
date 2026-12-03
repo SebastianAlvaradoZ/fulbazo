@@ -15,7 +15,9 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import java.time.LocalDateTime
 import org.junit.Rule
 import org.junit.Test
 
@@ -28,13 +30,14 @@ class CourtDetailViewModelTest {
     private val authRepository = FakeAuthRepository(latencyMillis = 0)
     private val matchRepository = FakeMatchRepository(latencyMillis = 0)
 
-    private fun TestScope.viewModel(courtId: String): CourtDetailViewModel {
+    private fun TestScope.viewModel(courtId: String, now: LocalDateTime = LocalDateTime.now()): CourtDetailViewModel {
         val viewModel = CourtDetailViewModel(
             courtId,
             authRepository,
             FakeCourtRepository(),
             matchRepository,
             FakePlayerRepository(authRepository),
+            now = { now },
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
         advanceUntilIdle()
@@ -75,5 +78,26 @@ class CourtDetailViewModelTest {
         val matches = viewModel.uiState.value.upcomingMatches
         assertEquals(2, matches.size)
         assertEquals(FakeMatchRepository.SEED_MATCH_ID, matches.first().matchId)
+    }
+
+    @Test
+    fun courtStatus_saysUntilWhenItIsInPlay_orWhenTheNextMatchStarts() = runTest {
+        val start = LocalDateTime.now().plusMinutes(30).withNano(0)
+        matchRepository.createMatch(
+            "carlos",
+            NewMatch("losa-zamacola", start, slots = 10, level = MatchLevel.ANY),
+        ).getOrThrow()
+
+        val before = viewModel("losa-zamacola", now = start.minusMinutes(20)).uiState.value
+        assertEquals(start, before.startsSoonAt)
+        assertNull(before.inPlayUntil)
+
+        val during = viewModel("losa-zamacola", now = start.plusMinutes(10)).uiState.value
+        assertEquals(start.plusMinutes(90), during.inPlayUntil)
+        assertNull(during.startsSoonAt)
+
+        val free = viewModel("losa-cayma").uiState.value
+        assertNull(free.inPlayUntil)
+        assertNull(free.startsSoonAt)
     }
 }

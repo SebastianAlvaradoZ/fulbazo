@@ -60,6 +60,9 @@ import kotlinx.coroutines.launch
 /** Verde de una losa libre y rojo de una ocupada (iguales en modo claro y oscuro: van sobre el mapa). */
 val CourtFreeColor = Color(0xFF2E7D32)
 val CourtOccupiedColor = Color(0xFFC62828)
+
+/** Ámbar de una losa con un partido que empieza dentro de la próxima hora. */
+val CourtSoonColor = Color(0xFFEF8F00)
 private val SelectedRingColor = Color(0xFFFF8F00)
 private val BallInk = Color(0xFF1B2B1E)
 
@@ -68,6 +71,8 @@ data class CourtClusterItem(
     val court: Court,
     val occupied: Boolean,
     val matchCount: Int,
+    /** Un partido empieza pronto (si no está [occupied]). */
+    val startingSoon: Boolean = false,
     val selected: Boolean,
     /** Lo que lee TalkBack y el título del marcador. */
     private val description: String,
@@ -106,20 +111,30 @@ fun CourtClusters(
     cameraPositionState: CameraPositionState,
     onCourtClick: (String) -> Unit,
     matchCountByCourt: Map<String, Int> = emptyMap(),
+    /** Losas con un partido por empezar (ámbar). El selector de Crear partido no las usa. */
+    soonCourtIds: Set<String> = emptySet(),
+    occupiedLabel: String = stringResource(R.string.map_legend_occupied),
 ) {
     val freeLabel = stringResource(R.string.map_legend_free)
-    val occupiedLabel = stringResource(R.string.map_legend_occupied)
+    val soonLabel = stringResource(R.string.map_legend_soon)
     val markerTemplate = stringResource(R.string.map_court_marker_state)
-    val items = remember(courts, matchCountByCourt, occupiedCourtIds, selectedCourtId) {
+    val items = remember(courts, matchCountByCourt, occupiedCourtIds, soonCourtIds, selectedCourtId, occupiedLabel) {
         courts.map { court ->
             val occupied = court.id in occupiedCourtIds
+            val soon = !occupied && court.id in soonCourtIds
             val count = matchCountByCourt[court.id] ?: 0
+            val label = when {
+                occupied -> occupiedLabel
+                soon -> soonLabel
+                else -> freeLabel
+            }
             CourtClusterItem(
                 court = court,
                 occupied = occupied,
                 matchCount = count,
+                startingSoon = soon,
                 selected = court.id == selectedCourtId,
-                description = String.format(markerTemplate, court.name, if (occupied) occupiedLabel else freeLabel, count),
+                description = String.format(markerTemplate, court.name, label, count),
             )
         }
     }
@@ -162,20 +177,34 @@ private class CourtClusterRenderer(
     }
     private val icons = mutableMapOf<String, BitmapDescriptor>()
 
-    private fun pinIcon(occupied: Boolean, selected: Boolean): BitmapDescriptor =
-        icons.getOrPut("pin-$occupied-$selected") {
-            BitmapDescriptorFactory.fromBitmap(drawPin(occupied, selected))
+    private fun pinIcon(color: Color, selected: Boolean): BitmapDescriptor =
+        icons.getOrPut("pin-${color.value}-$selected") {
+            BitmapDescriptorFactory.fromBitmap(drawPin(color, selected))
         }
 
-    private fun clusterIcon(count: Int, anyOccupied: Boolean): BitmapDescriptor {
+    private fun clusterIcon(count: Int, color: Color): BitmapDescriptor {
         val label = if (count > 99) "99+" else count.toString()
-        return icons.getOrPut("cluster-$label-$anyOccupied") {
-            BitmapDescriptorFactory.fromBitmap(drawCluster(label, anyOccupied))
+        return icons.getOrPut("cluster-$label-${color.value}") {
+            BitmapDescriptorFactory.fromBitmap(drawCluster(label, color))
         }
     }
 
+    private val CourtClusterItem.color: Color
+        get() = when {
+            occupied -> CourtOccupiedColor
+            startingSoon -> CourtSoonColor
+            else -> CourtFreeColor
+        }
+
+    /** El borde del grupo toma el color más urgente de sus losas. */
+    private fun Cluster<CourtClusterItem>.color(): Color = when {
+        items.any { it.occupied } -> CourtOccupiedColor
+        items.any { it.startingSoon } -> CourtSoonColor
+        else -> CourtFreeColor
+    }
+
     /** Gota con la punta abajo (marca el lugar exacto) y una pelota blanca adentro. */
-    private fun drawPin(occupied: Boolean, selected: Boolean): Bitmap {
+    private fun drawPin(fill: Color, selected: Boolean): Bitmap {
         val w = (if (selected) 46 else 38) * density
         val h = w * 1.28f
         val stroke = (if (selected) 3.5f else 2.5f) * density
@@ -187,7 +216,7 @@ private class CourtClusterRenderer(
             close()
         }
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        paint.color = (if (occupied) CourtOccupiedColor else CourtFreeColor).toArgb()
+        paint.color = fill.toArgb()
         canvas.drawPath(path, paint)
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = stroke
@@ -211,7 +240,7 @@ private class CourtClusterRenderer(
     }
 
     /** Pelota blanca con borde (rojo si alguna losa está ocupada) y cuántas losas son. */
-    private fun drawCluster(label: String, anyOccupied: Boolean): Bitmap {
+    private fun drawCluster(label: String, ring: Color): Bitmap {
         val size = (if (label.length >= 2) 52 else 46) * density
         val stroke = 3 * density
         val bitmap = Bitmap.createBitmap(size.toInt(), size.toInt(), Bitmap.Config.ARGB_8888)
@@ -221,7 +250,7 @@ private class CourtClusterRenderer(
         canvas.drawCircle(size / 2, size / 2, size / 2 - stroke / 2, paint)
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = stroke
-        paint.color = (if (anyOccupied) CourtOccupiedColor else CourtFreeColor).toArgb()
+        paint.color = ring.toArgb()
         canvas.drawCircle(size / 2, size / 2, size / 2 - stroke / 2, paint)
         val icon = 16 * density
         ball?.setBounds(
@@ -242,32 +271,32 @@ private class CourtClusterRenderer(
     }
 
     override fun onBeforeClusterItemRendered(item: CourtClusterItem, markerOptions: MarkerOptions) {
-        markerOptions.icon(pinIcon(item.occupied, item.selected))
+        markerOptions.icon(pinIcon(item.color, item.selected))
             .anchor(0.5f, 1f)
             .title(item.title)
             .zIndex(item.zIndex)
     }
 
     override fun onClusterItemUpdated(item: CourtClusterItem, marker: Marker) {
-        marker.setIcon(pinIcon(item.occupied, item.selected))
+        marker.setIcon(pinIcon(item.color, item.selected))
         marker.setAnchor(0.5f, 1f)
         marker.title = item.title
         marker.zIndex = item.zIndex
     }
 
     override fun onBeforeClusterRendered(cluster: Cluster<CourtClusterItem>, markerOptions: MarkerOptions) {
-        markerOptions.icon(clusterIcon(cluster.size, cluster.items.any { it.occupied })).anchor(0.5f, 0.5f)
+        markerOptions.icon(clusterIcon(cluster.size, cluster.color())).anchor(0.5f, 0.5f)
     }
 
     override fun onClusterUpdated(cluster: Cluster<CourtClusterItem>, marker: Marker) {
-        marker.setIcon(clusterIcon(cluster.size, cluster.items.any { it.occupied }))
+        marker.setIcon(clusterIcon(cluster.size, cluster.color()))
         marker.setAnchor(0.5f, 0.5f)
     }
 }
 
 /** Leyenda del mapa: qué significa cada color. */
 @Composable
-fun CourtLegend(modifier: Modifier = Modifier) {
+fun CourtLegend(modifier: Modifier = Modifier, showInPlayAndSoon: Boolean = false) {
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.small,
@@ -280,7 +309,13 @@ fun CourtLegend(modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             LegendItem(CourtFreeColor, stringResource(R.string.map_legend_free))
-            LegendItem(CourtOccupiedColor, stringResource(R.string.map_legend_occupied))
+            if (showInPlayAndSoon) {
+                // Mapa principal: rojo = se está jugando, ámbar = empieza en menos de una hora.
+                LegendItem(CourtSoonColor, stringResource(R.string.map_legend_soon))
+                LegendItem(CourtOccupiedColor, stringResource(R.string.map_legend_in_play))
+            } else {
+                LegendItem(CourtOccupiedColor, stringResource(R.string.map_legend_occupied))
+            }
         }
     }
 }

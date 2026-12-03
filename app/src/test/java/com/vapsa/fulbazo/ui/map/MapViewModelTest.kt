@@ -25,6 +25,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import kotlinx.coroutines.flow.map
+import com.vapsa.fulbazo.domain.model.NewMatch
 import org.junit.Rule
 import org.junit.Test
 import com.vapsa.fulbazo.domain.model.Match
@@ -47,6 +49,8 @@ class MapViewModelTest {
             FakeMatchRepository(latencyMillis = 0),
             FakePlayerRepository(authRepository),
             FakeLocationRepository(),
+            // Con un parámetro con nombre se usa el constructor principal (sin el reloj de cada minuto).
+            mapsConfigured = true,
         )
 
         val state = viewModel.uiState.filter { !it.isLoading }.first()
@@ -68,6 +72,8 @@ class MapViewModelTest {
             FakeMatchRepository(latencyMillis = 0),
             FakePlayerRepository(authRepository),
             FakeLocationRepository(),
+            // Con un parámetro con nombre se usa el constructor principal (sin el reloj de cada minuto).
+            mapsConfigured = true,
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
         advanceUntilIdle()
@@ -98,6 +104,8 @@ class MapViewModelTest {
             FakeMatchRepository(latencyMillis = 0),
             FakePlayerRepository(authRepository),
             FakeLocationRepository(),
+            // Con un parámetro con nombre se usa el constructor principal (sin el reloj de cada minuto).
+            mapsConfigured = true,
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
 
@@ -234,6 +242,8 @@ class MapViewModelTest {
             FakeMatchRepository(latencyMillis = 0),
             FakePlayerRepository(authRepository),
             FakeLocationRepository(),
+            // Con un parámetro con nombre se usa el constructor principal (sin el reloj de cada minuto).
+            mapsConfigured = true,
         )
     }
 
@@ -273,6 +283,8 @@ class MapViewModelTest {
             FakeMatchRepository(latencyMillis = 0),
             FakePlayerRepository(authRepository),
             FakeLocationRepository(),
+            // Con un parámetro con nombre se usa el constructor principal (sin el reloj de cada minuto).
+            mapsConfigured = true,
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
         advanceUntilIdle()
@@ -300,20 +312,90 @@ class MapViewModelTest {
         assertEquals(3, viewModel.uiState.value.matches.size)
     }
 
+    private val activityNow = LocalDateTime.of(2026, 12, 5, 18, 0)
+
+    private fun activityMatch(id: String, start: LocalDateTime, status: MatchStatus = MatchStatus.OPEN) =
+        Match(id, "losa-$id", "host", start, 10, MatchLevel.ANY, status, listOf("host"))
+
     @Test
     fun occupiedCourts_inProgressOrStartingWithinAnHour_notCancelledOrPast() {
-        val now = LocalDateTime.of(2026, 12, 5, 18, 0)
-        fun match(id: String, start: LocalDateTime, status: MatchStatus = MatchStatus.OPEN) =
-            Match(id, "losa-$id", "host", start, 10, MatchLevel.ANY, status, listOf("host"))
+        val now = activityNow
         val matches = listOf(
-            match("en-curso", now.minusMinutes(30)),
-            match("en-media-hora", now.plusMinutes(30)),
-            match("en-dos-horas", now.plusHours(2)),
-            match("terminado", now.minusMinutes(90)),
-            match("cancelado", now.plusMinutes(10), MatchStatus.CANCELLED),
+            activityMatch("en-curso", now.minusMinutes(30)),
+            activityMatch("en-media-hora", now.plusMinutes(30)),
+            activityMatch("en-dos-horas", now.plusHours(2)),
+            activityMatch("terminado", now.minusMinutes(90)),
+            activityMatch("cancelado", now.plusMinutes(10), MatchStatus.CANCELLED),
         )
 
         assertEquals(setOf("losa-en-curso", "losa-en-media-hora"), occupiedCourtIds(matches, now))
+    }
+
+    @Test
+    fun courtActivity_separatesInPlayFromStartingSoon() {
+        val now = activityNow
+        val matches = listOf(
+            activityMatch("en-curso", now.minusMinutes(30)),
+            activityMatch("empieza-ya", now),
+            activityMatch("en-media-hora", now.plusMinutes(30)),
+            activityMatch("en-una-hora", now.plusMinutes(60)),
+        )
+        assertEquals(
+            mapOf(
+                "losa-en-curso" to CourtActivity.IN_PLAY,
+                "losa-empieza-ya" to CourtActivity.IN_PLAY,
+                "losa-en-media-hora" to CourtActivity.STARTING_SOON,
+            ),
+            courtActivity(matches, now),
+        )
+    }
+
+    @Test
+    fun aMatchTheHostAlreadyFinished_freesTheCourt_evenBefore90Minutes() {
+        // Antes se seguía pintando en rojo hasta cumplir los 90 minutos.
+        val finished = activityMatch("finalizado", activityNow.minusMinutes(40), MatchStatus.FINISHED)
+        assertEquals(emptyMap<String, CourtActivity>(), courtActivity(listOf(finished), activityNow))
+    }
+
+    @Test
+    fun aCourtWithAMatchInPlayAndAnotherSoon_isInPlay() {
+        val matches = listOf(
+            Match("a", "losa-x", "host", activityNow.minusMinutes(60), 10, MatchLevel.ANY, MatchStatus.OPEN, listOf("host")),
+            Match("b", "losa-x", "host", activityNow.plusMinutes(40), 10, MatchLevel.ANY, MatchStatus.OPEN, listOf("host")),
+        )
+        assertEquals(mapOf("losa-x" to CourtActivity.IN_PLAY), courtActivity(matches, activityNow))
+    }
+
+    @Test
+    fun mapColorsFollowTheClock_withoutNewData() = runTest {
+        // Partido a las 18:30: a las 18:00 la losa va en ámbar; con el reloj a las 18:40, en rojo.
+        val authRepository = FakeAuthRepository(latencyMillis = 0)
+        val matchRepository = FakeMatchRepository(latencyMillis = 0)
+        val match = matchRepository.createMatch(
+            "carlos",
+            NewMatch("losa-zamacola", LocalDateTime.now().plusMinutes(30), slots = 10, level = MatchLevel.ANY),
+        ).getOrThrow()
+        var clock = LocalDateTime.now()
+        val ticks = MutableStateFlow(0)
+        val viewModel = MapViewModel(
+            authRepository,
+            FakeCourtRepository(),
+            matchRepository,
+            FakePlayerRepository(authRepository),
+            FakeLocationRepository(),
+            now = { clock },
+            ticker = ticks.map { },
+        )
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+        advanceUntilIdle()
+        assertTrue(match.courtId in viewModel.uiState.value.soonCourtIds)
+        assertFalse(match.courtId in viewModel.uiState.value.occupiedCourtIds)
+
+        clock = clock.plusMinutes(40)
+        ticks.value = 1
+        advanceUntilIdle()
+        assertTrue(match.courtId in viewModel.uiState.value.occupiedCourtIds)
+        assertFalse(match.courtId in viewModel.uiState.value.soonCourtIds)
     }
 
     private companion object {
