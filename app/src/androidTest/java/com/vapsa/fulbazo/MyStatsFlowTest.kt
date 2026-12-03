@@ -73,7 +73,7 @@ class MyStatsFlowTest {
     @Test
     fun becomingGoalkeeper_showsGoalkeeperSkills_andSavesToProfile() {
         loginAsDemoAndOpenProfile()
-        composeRule.onNodeWithText("Editar mis estadísticas").performClick()
+        composeRule.onNodeWithText("Editar mis estadísticas").performScrollTo().performClick()
         waitForText("Habilidades de campo")
 
         composeRule.onNodeWithText("Habilidades de arquero").assertDoesNotExist()
