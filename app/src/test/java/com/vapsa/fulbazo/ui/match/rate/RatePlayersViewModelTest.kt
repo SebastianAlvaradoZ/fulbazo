@@ -1,11 +1,13 @@
 package com.vapsa.fulbazo.ui.match.rate
 
+import androidx.lifecycle.SavedStateHandle
 import com.vapsa.fulbazo.MainDispatcherRule
 import com.vapsa.fulbazo.data.repository.FakeAuthRepository
 import com.vapsa.fulbazo.data.repository.FakeCommentRepository
 import com.vapsa.fulbazo.data.repository.FakeCourtRepository
 import com.vapsa.fulbazo.data.repository.FakeMatchRepository
 import com.vapsa.fulbazo.data.repository.FakePlayerRepository
+import com.vapsa.fulbazo.data.repository.FakeRatingDraftRepository
 import com.vapsa.fulbazo.data.repository.FakeStatsRepository
 import com.vapsa.fulbazo.domain.model.FieldSkill
 import com.vapsa.fulbazo.domain.model.GoalkeeperSkill
@@ -20,6 +22,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -34,8 +37,12 @@ class RatePlayersViewModelTest {
     private val authRepository = FakeAuthRepository(latencyMillis = 0)
     private val statsRepository = FakeStatsRepository(latencyMillis = 0)
     private val commentRepository = FakeCommentRepository(latencyMillis = 0)
+    private val draftRepository = FakeRatingDraftRepository()
 
-    private suspend fun TestScope.viewModel(matchId: String): RatePlayersViewModel {
+    private suspend fun TestScope.viewModel(
+        matchId: String,
+        savedStateHandle: SavedStateHandle = SavedStateHandle(),
+    ): RatePlayersViewModel {
         authRepository.login("demo@fulbazo.com", "demo123")
         val viewModel = RatePlayersViewModel(
             matchId = matchId,
@@ -45,6 +52,8 @@ class RatePlayersViewModelTest {
             playerRepository = FakePlayerRepository(authRepository),
             ratingRepository = statsRepository,
             commentRepository = commentRepository,
+            draftRepository = draftRepository,
+            savedStateHandle = savedStateHandle,
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
         advanceUntilIdle()
@@ -62,6 +71,78 @@ class RatePlayersViewModelTest {
     @Test
     fun upcomingMatch_isNotAllowed() = runTest {
         assertTrue(viewModel(FakeMatchRepository.SEED_MATCH_ID).uiState.value.notAllowed)
+    }
+
+    @Test
+    fun leavingMidRating_keepsADraft_andReturningRestoresIt() = runTest {
+        val first = viewModel("match-past-selva")
+        first.openRating("valeria")
+        first.onRoleChange(MatchRole.GOALKEEPER)
+        first.onGoalkeeperSkillChange(GoalkeeperSkill.SAVES, 5)
+        first.onCommentChange("Ataja todo")
+        first.dismissRating()
+        advanceUntilIdle()
+        assertTrue(first.uiState.value.teammates.first { it.player.id == "valeria" }.hasDraft)
+
+        // Se sale de la pantalla y se vuelve a entrar: es un ViewModel nuevo.
+        val again = viewModel("match-past-selva")
+        assertTrue(again.uiState.value.teammates.first { it.player.id == "valeria" }.hasDraft)
+        again.openRating("valeria")
+        advanceUntilIdle()
+        val draft = again.uiState.value.draft!!
+        assertEquals(MatchRole.GOALKEEPER, draft.role)
+        assertEquals(5, draft.goalkeeperSkills[GoalkeeperSkill.SAVES])
+        assertEquals("Ataja todo", draft.comment)
+        // Nada se envió todavía.
+        assertNull(again.uiState.value.teammates.first { it.player.id == "valeria" }.ratedAs)
+    }
+
+    @Test
+    fun sendingTheRating_deletesItsDraft() = runTest {
+        val viewModel = viewModel("match-past-selva")
+        viewModel.openRating("valeria")
+        viewModel.onFieldSkillChange(FieldSkill.SPEED, 4)
+        viewModel.saveRating()
+        advanceUntilIdle()
+
+        assertTrue(draftRepository.observeDrafts("match-past-selva", "demo").first().isEmpty())
+        assertFalse(viewModel.uiState.value.teammates.first { it.player.id == "valeria" }.hasDraft)
+    }
+
+    @Test
+    fun openingWithoutChanges_doesNotLeaveADraft() = runTest {
+        val viewModel = viewModel("match-past-selva")
+        viewModel.openRating("carlos")
+        viewModel.dismissRating()
+        advanceUntilIdle()
+
+        assertTrue(draftRepository.observeDrafts("match-past-selva", "demo").first().isEmpty())
+    }
+
+    @Test
+    fun draftsAreSeparatedByMatchAndRater() = runTest {
+        val viewModel = viewModel("match-past-selva")
+        viewModel.openRating("valeria")
+        viewModel.onCommentChange("Hola")
+        advanceUntilIdle()
+
+        assertTrue(draftRepository.observeDrafts("match-past-paucarpata", "demo").first().isEmpty())
+        assertTrue(draftRepository.observeDrafts("match-past-selva", "carlos").first().isEmpty())
+    }
+
+    @Test
+    fun processDeath_reopensTheSheetWithTheDraft() = runTest {
+        val handle = SavedStateHandle()
+        val before = viewModel("match-past-selva", handle)
+        before.openRating("valeria")
+        before.onFieldSkillChange(FieldSkill.PASSING, 2)
+        advanceUntilIdle()
+
+        // El sistema recrea el ViewModel con el mismo estado guardado.
+        val after = viewModel("match-past-selva", handle)
+        advanceUntilIdle()
+        assertEquals("valeria", after.uiState.value.draft?.player?.id)
+        assertEquals(2, after.uiState.value.draft?.fieldSkills?.get(FieldSkill.PASSING))
     }
 
     @Test

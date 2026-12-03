@@ -177,20 +177,25 @@ private fun TeammateRow(teammate: TeammateItem, onRate: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(teammate.player.nickname, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(
-                text = when (teammate.ratedAs) {
-                    null -> stringResource(R.string.rate_pending)
-                    MatchRole.FIELD -> stringResource(R.string.rate_done_field)
-                    MatchRole.GOALKEEPER -> stringResource(R.string.rate_done_goalkeeper)
+                text = when {
+                    teammate.hasDraft -> stringResource(R.string.rate_draft)
+                    teammate.ratedAs == null -> stringResource(R.string.rate_pending)
+                    teammate.ratedAs == MatchRole.FIELD -> stringResource(R.string.rate_done_field)
+                    else -> stringResource(R.string.rate_done_goalkeeper)
                 },
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (teammate.ratedAs == null) {
+                color = if (teammate.hasDraft) {
+                    MaterialTheme.colorScheme.tertiary
+                } else if (teammate.ratedAs == null) {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 } else {
                     MaterialTheme.colorScheme.primary
                 },
             )
         }
-        if (teammate.ratedAs == null) {
+        if (teammate.hasDraft) {
+            FilledTonalButton(onClick = onRate) { Text(stringResource(R.string.rate_continue)) }
+        } else if (teammate.ratedAs == null) {
             FilledTonalButton(onClick = onRate) { Text(stringResource(R.string.rate_button)) }
         } else {
             OutlinedButton(onClick = onRate) { Text(stringResource(R.string.rate_edit)) }

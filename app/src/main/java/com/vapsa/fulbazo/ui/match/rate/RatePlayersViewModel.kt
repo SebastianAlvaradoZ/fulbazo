@@ -1,5 +1,6 @@
 package com.vapsa.fulbazo.ui.match.rate
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vapsa.fulbazo.domain.model.FieldSkill
@@ -9,12 +10,14 @@ import com.vapsa.fulbazo.domain.model.MatchStatus
 import com.vapsa.fulbazo.domain.model.PlayerComment
 import com.vapsa.fulbazo.domain.model.PlayerRating
 import com.vapsa.fulbazo.domain.model.PlayerSummary
+import com.vapsa.fulbazo.domain.model.SavedRatingDraft
 import com.vapsa.fulbazo.domain.model.SkillScale
 import com.vapsa.fulbazo.domain.repository.AuthRepository
 import com.vapsa.fulbazo.domain.repository.CommentRepository
 import com.vapsa.fulbazo.domain.repository.CourtRepository
 import com.vapsa.fulbazo.domain.repository.MatchRepository
 import com.vapsa.fulbazo.domain.repository.PlayerRepository
+import com.vapsa.fulbazo.domain.repository.RatingDraftRepository
 import com.vapsa.fulbazo.domain.repository.RatingRepository
 import com.vapsa.fulbazo.ui.match.MatchItem
 import com.vapsa.fulbazo.ui.match.toItem
@@ -27,6 +30,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -37,6 +41,8 @@ data class TeammateItem(
     val player: PlayerSummary,
     /** Rol con el que ya lo calificaste, o `null` si aún no. */
     val ratedAs: MatchRole?,
+    /** Tiene una evaluación a medio hacer guardada en el teléfono. */
+    val hasDraft: Boolean = false,
 )
 
 /** Calificación que se está editando en la hoja inferior. */
@@ -78,6 +84,8 @@ class RatePlayersViewModel(
     playerRepository: PlayerRepository,
     private val ratingRepository: RatingRepository,
     private val commentRepository: CommentRepository,
+    private val draftRepository: RatingDraftRepository,
+    private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
     private val now: () -> LocalDateTime = { LocalDateTime.now() },
 ) : ViewModel() {
 
@@ -90,6 +98,8 @@ class RatePlayersViewModel(
         playerRepository: PlayerRepository,
         ratingRepository: RatingRepository,
         commentRepository: CommentRepository,
+        draftRepository: RatingDraftRepository,
+        savedStateHandle: SavedStateHandle,
     ) : this(
         matchId = matchId,
         authRepository = authRepository,
@@ -98,6 +108,8 @@ class RatePlayersViewModel(
         playerRepository = playerRepository,
         ratingRepository = ratingRepository,
         commentRepository = commentRepository,
+        draftRepository = draftRepository,
+        savedStateHandle = savedStateHandle,
         now = { LocalDateTime.now() },
     )
 
@@ -114,12 +126,30 @@ class RatePlayersViewModel(
     /** Comentarios que ya dejé en este partido, para rellenar la hoja al editar. */
     private var myComments: List<PlayerComment> = emptyList()
 
+    /** Evaluaciones a medio hacer guardadas en el teléfono; `null` mientras se leen. */
+    private val savedDrafts = MutableStateFlow<Map<String, SavedRatingDraft>?>(null)
+
     init {
         if (userId != null) {
             viewModelScope.launch {
                 commentRepository.observeCommentsBy(userId, matchId)
                     .catch { emit(emptyList()) }
                     .collect { myComments = it }
+            }
+            viewModelScope.launch {
+                draftRepository.observeDrafts(matchId, userId)
+                    .catch { emit(emptyMap()) }
+                    .collect { savedDrafts.value = it }
+            }
+        } else {
+            savedDrafts.value = emptyMap()
+        }
+        // Si el sistema cerró la app con la hoja abierta, se vuelve a abrir con lo que había.
+        savedStateHandle.get<String>(OPEN_PLAYER_KEY)?.let { playerId ->
+            viewModelScope.launch {
+                savedDrafts.first { it != null }
+                uiState.first { !it.isLoading }
+                if (draft.value == null) openRating(playerId)
             }
         }
     }
@@ -146,6 +176,9 @@ class RatePlayersViewModel(
                 .mapNotNull { id -> players[id]?.let { TeammateItem(it, ratedRoles[id]) } },
         )
     }.catch { emit(RatePlayersUiState(isLoading = false, loadFailed = true)) }
+        .combine(savedDrafts) { state, drafts ->
+            state.copy(teammates = state.teammates.map { it.copy(hasDraft = drafts?.containsKey(it.player.id) == true) })
+        }
 
     val uiState: StateFlow<RatePlayersUiState> = combine(
         content,
@@ -161,7 +194,10 @@ class RatePlayersViewModel(
         initialValue = RatePlayersUiState(),
     )
 
-    /** Abre la hoja para calificar; si ya lo calificaste, la rellena con esos valores. */
+    /**
+     * Abre la hoja para calificar. La rellena con el borrador que quedó sin enviar o,
+     * si no hay, con la evaluación que ya le diste.
+     */
     fun openRating(playerId: String) {
         val teammate = uiState.value.teammates.firstOrNull { it.player.id == playerId } ?: return
         val previous = myRatings.firstOrNull { it.ratedId == playerId }
@@ -169,7 +205,16 @@ class RatePlayersViewModel(
             player = teammate.player,
             comment = myComments.firstOrNull { it.playerId == playerId }?.text.orEmpty(),
         )
-        draft.value = if (previous == null) {
+        val saved = savedDrafts.value?.get(playerId)
+        savedStateHandle[OPEN_PLAYER_KEY] = playerId
+        draft.value = if (saved != null) {
+            defaults.copy(
+                role = saved.role,
+                fieldSkills = defaults.fieldSkills + saved.fieldSkills,
+                goalkeeperSkills = defaults.goalkeeperSkills + saved.goalkeeperSkills,
+                comment = saved.comment,
+            )
+        } else if (previous == null) {
             defaults
         } else {
             defaults.copy(
@@ -180,24 +225,42 @@ class RatePlayersViewModel(
         }
     }
 
+    /** Cierra la hoja; lo que se cambió queda guardado como borrador. */
     fun dismissRating() {
-        if (!isSaving.value) draft.value = null
+        if (isSaving.value) return
+        draft.value = null
+        savedStateHandle.remove<String>(OPEN_PLAYER_KEY)
     }
 
     fun onRoleChange(role: MatchRole) {
-        draft.update { it?.copy(role = role) }
+        editDraft { it.copy(role = role) }
     }
 
     fun onFieldSkillChange(skill: FieldSkill, value: Int) {
-        draft.update { it?.copy(fieldSkills = it.fieldSkills + (skill to SkillScale.clamp(value))) }
+        editDraft { it.copy(fieldSkills = it.fieldSkills + (skill to SkillScale.clamp(value))) }
     }
 
     fun onGoalkeeperSkillChange(skill: GoalkeeperSkill, value: Int) {
-        draft.update { it?.copy(goalkeeperSkills = it.goalkeeperSkills + (skill to SkillScale.clamp(value))) }
+        editDraft { it.copy(goalkeeperSkills = it.goalkeeperSkills + (skill to SkillScale.clamp(value))) }
     }
 
     fun onCommentChange(text: String) {
-        draft.update { it?.copy(comment = text.take(PlayerComment.MAX_LENGTH)) }
+        editDraft { it.copy(comment = text.take(PlayerComment.MAX_LENGTH)) }
+    }
+
+    /** Aplica el cambio y lo guarda en el teléfono, para no perderlo si se sale. */
+    private fun editDraft(change: (RatingDraft) -> RatingDraft) {
+        val updated = draft.value?.let(change) ?: return
+        draft.value = updated
+        val rater = userId ?: return
+        viewModelScope.launch {
+            draftRepository.saveDraft(
+                matchId,
+                rater,
+                updated.player.id,
+                SavedRatingDraft(updated.role, updated.fieldSkills, updated.goalkeeperSkills, updated.comment),
+            )
+        }
     }
 
     fun saveRating() {
@@ -227,6 +290,8 @@ class RatePlayersViewModel(
             isSaving.value = false
             if (result.isSuccess) {
                 draft.value = null
+                savedStateHandle.remove<String>(OPEN_PLAYER_KEY)
+                draftRepository.deleteDraft(matchId, rater, current.player.id)
                 savedNickname.value = current.player.nickname
             } else {
                 saveFailed.value = true
@@ -237,6 +302,11 @@ class RatePlayersViewModel(
     fun onMessageShown() {
         savedNickname.value = null
         saveFailed.value = false
+    }
+
+    private companion object {
+        /** Jugador cuya hoja estaba abierta (sobrevive a rotar y a que el sistema cierre la app). */
+        const val OPEN_PLAYER_KEY = "evaluando"
     }
 
     /** Hilt crea el ViewModel con el [matchId] que recibe la pantalla. */

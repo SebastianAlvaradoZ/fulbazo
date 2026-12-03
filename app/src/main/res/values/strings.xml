@@ -116,6 +116,8 @@
     <string name="rate_load_error">No se pudo cargar el partido</string>
     <string name="rate_no_teammates">No hubo otros jugadores en este partido</string>
     <string name="rate_pending">Sin evaluar</string>
+    <string name="rate_draft">Borrador sin enviar</string>
+    <string name="rate_continue">Continuar</string>
     <string name="rate_done_field">Evaluado como jugador de campo</string>
     <string name="rate_done_goalkeeper">Evaluado como arquero</string>
     <string name="rate_button">Evaluar</string>
