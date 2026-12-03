@@ -96,6 +96,7 @@ class MatchDetailViewModel(
             role = role,
             isFinished = finished,
             isOpenForActions = match.canJoin(now()),
+            canFinish = role == ViewerRole.HOST && !finished && match.canBeFinishedAt(now()),
             myPendingRequestId = myRequest?.takeIf { it.status == JoinRequestStatus.PENDING }?.id,
             pendingRequests = if (role == ViewerRole.HOST) {
                 requests
@@ -129,6 +130,13 @@ class MatchDetailViewModel(
         val hostId = userId ?: return
         if (uiState.value.role != ViewerRole.HOST || !uiState.value.isOpenForActions) return
         runOwnAction(MatchDetailMessage.MATCH_CANCELLED) { matchRepository.cancelMatch(matchId, hostId) }
+    }
+
+    /** El anfitrión termina el partido: se habilita evaluar y el chat queda solo para leer. */
+    fun finishMatch() {
+        val hostId = userId ?: return
+        if (!uiState.value.canFinish) return
+        runOwnAction(MatchDetailMessage.MATCH_FINISHED) { matchRepository.finishMatch(matchId, hostId) }
     }
 
     fun rescheduleMatch(dateTime: LocalDateTime) {
