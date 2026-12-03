@@ -25,6 +25,8 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import kotlinx.coroutines.flow.first
+import com.vapsa.fulbazo.ui.map.occupiedCourtIds
 
 @HiltViewModel(assistedFactory = CreateMatchViewModel.Factory::class)
 class CreateMatchViewModel(
@@ -72,7 +74,8 @@ class CreateMatchViewModel(
                 playerRepository.observePlayers(),
                 userId?.let { friendRepository.observeFriendIds(it) } ?: flowOf(emptySet()),
                 userId?.let { groupRepository.observeGroups(it) } ?: flowOf(emptyList()),
-            ) { courts, players, friendIds, groups ->
+                matchRepository.observeMatches(),
+            ) { courts, players, friendIds, groups, matches ->
                 _uiState.update { state ->
                     state.copy(
                         isLoading = false,
@@ -81,6 +84,8 @@ class CreateMatchViewModel(
                         courtId = state.courtId?.takeIf { id -> courts.any { it.id == id } },
                         friends = friendIds.mapNotNull { players[it] }.sortedBy { it.nickname.lowercase() },
                         groups = groups,
+                        matches = matches,
+                        occupiedNowIds = occupiedCourtIds(matches, now()),
                     )
                 }
             }.collect {}
@@ -92,16 +97,23 @@ class CreateMatchViewModel(
         if (courts.none { it.id == courtId }) {
             this
         } else {
-            copy(courtId = courtId, errors = errors - CreateMatchError.COURT_REQUIRED)
+            copy(courtId = courtId, errors = errors - CreateMatchError.COURT_REQUIRED - CreateMatchError.COURT_BUSY)
         }
     }
 
+    fun onCourtQueryChange(query: String) = updateForm { copy(courtQuery = query) }
+
+    /** Filtra el selector por distrito; tocar el mismo otra vez lo quita. */
+    fun onCourtDistrictChange(district: String?) = updateForm {
+        copy(courtDistrict = if (district == courtDistrict) null else district)
+    }
+
     fun onDateChange(date: LocalDate) = updateForm {
-        copy(date = date, errors = errors - CreateMatchError.DATE_REQUIRED - CreateMatchError.DATE_IN_PAST)
+        copy(date = date, errors = errors - CreateMatchError.DATE_REQUIRED - CreateMatchError.DATE_IN_PAST - CreateMatchError.COURT_BUSY)
     }
 
     fun onTimeChange(time: LocalTime) = updateForm {
-        copy(time = time, errors = errors - CreateMatchError.TIME_REQUIRED - CreateMatchError.DATE_IN_PAST)
+        copy(time = time, errors = errors - CreateMatchError.TIME_REQUIRED - CreateMatchError.DATE_IN_PAST - CreateMatchError.COURT_BUSY)
     }
 
     fun onSlotsChange(slots: Int) = updateForm {
@@ -135,6 +147,15 @@ class CreateMatchViewModel(
 
         _uiState.update { it.copy(isSaving = true, saveFailed = false) }
         viewModelScope.launch {
+            // Se vuelve a revisar con los partidos más recientes: otro pudo tomar la losa.
+            val latest = matchRepository.observeMatches().first()
+            val fresh = _uiState.value.copy(matches = latest)
+            if (fresh.courtConflict != null) {
+                _uiState.update {
+                    it.copy(matches = latest, isSaving = false, errors = it.errors + CreateMatchError.COURT_BUSY)
+                }
+                return@launch
+            }
             val newMatch = NewMatch(
                 courtId = requireNotNull(state.courtId),
                 dateTime = LocalDateTime.of(requireNotNull(state.date), requireNotNull(state.time)),
@@ -169,6 +190,7 @@ class CreateMatchViewModel(
         ) {
             add(CreateMatchError.DATE_IN_PAST)
         }
+        if (state.courtConflict != null) add(CreateMatchError.COURT_BUSY)
         if (state.description.trim().length > NewMatch.MAX_DESCRIPTION_LENGTH) {
             add(CreateMatchError.DESCRIPTION_TOO_LONG)
         }

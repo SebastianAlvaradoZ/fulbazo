@@ -21,6 +21,7 @@ import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import org.junit.Assert.assertNull
 
 class CreateMatchViewModelTest {
 
@@ -51,6 +52,125 @@ class CreateMatchViewModelTest {
         onCourtSelected("losa-cayma")
         onDateChange(LocalDate.of(2026, 11, 12))
         onTimeChange(LocalTime.of(19, 0))
+    }
+
+    /** Partido de otro anfitrión en Cayma el 12/11 de 19:00 a 20:30. */
+    private suspend fun caymaMatchAt7pm() = matchRepository.createMatch(
+        "carlos",
+        NewMatch("losa-cayma", LocalDateTime.of(2026, 11, 12, 19, 0), slots = 10, level = MatchLevel.ANY),
+    ).getOrThrow()
+
+    @Test
+    fun overlappingMatch_isAConflict_andBlocksCreation() = runTest {
+        caymaMatchAt7pm()
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        viewModel.onCourtSelected("losa-cayma")
+        viewModel.onDateChange(LocalDate.of(2026, 11, 12))
+        viewModel.onTimeChange(LocalTime.of(20, 0)) // Se cruza con el de las 19:00.
+        assertEquals(LocalDateTime.of(2026, 11, 12, 19, 0), viewModel.uiState.value.courtConflict?.dateTime)
+        assertTrue("losa-cayma" in viewModel.uiState.value.busyCourtIds)
+
+        val before = matchRepository.observeMatches().first().size
+        viewModel.createMatch()
+        advanceUntilIdle()
+        assertTrue(CreateMatchError.COURT_BUSY in viewModel.uiState.value.errors)
+        assertEquals(before, matchRepository.observeMatches().first().size)
+    }
+
+    @Test
+    fun matchRightAfterTheOtherEnds_orOnAnotherCourt_isFine() = runTest {
+        caymaMatchAt7pm()
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        viewModel.onCourtSelected("losa-cayma")
+        viewModel.onDateChange(LocalDate.of(2026, 11, 12))
+
+        viewModel.onTimeChange(LocalTime.of(20, 30)) // Empieza justo cuando termina el otro.
+        assertNull(viewModel.uiState.value.courtConflict)
+        viewModel.onTimeChange(LocalTime.of(17, 30)) // Termina justo cuando empieza el otro.
+        assertNull(viewModel.uiState.value.courtConflict)
+
+        viewModel.onTimeChange(LocalTime.of(19, 0))
+        viewModel.onCourtSelected("losa-sachaca")
+        assertNull(viewModel.uiState.value.courtConflict)
+    }
+
+    @Test
+    fun cancelledMatch_doesNotBlockTheCourt() = runTest {
+        // Cancelar solo se puede antes de que empiece (con la hora real).
+        val date = LocalDate.now().plusDays(2)
+        val other = matchRepository.createMatch(
+            "carlos",
+            NewMatch("losa-cayma", date.atTime(19, 0), slots = 10, level = MatchLevel.ANY),
+        ).getOrThrow()
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        viewModel.onCourtSelected("losa-cayma")
+        viewModel.onDateChange(date)
+        viewModel.onTimeChange(LocalTime.of(19, 30))
+        advanceUntilIdle()
+        assertEquals(other.id, viewModel.uiState.value.courtConflict?.id)
+
+        matchRepository.cancelMatch(other.id, "carlos")
+        advanceUntilIdle()
+        assertNull(viewModel.uiState.value.courtConflict)
+    }
+
+    @Test
+    fun courtTakenRightBeforeSaving_blocksCreation() = runTest {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        viewModel.fillValid()
+        assertNull(viewModel.uiState.value.courtConflict)
+
+        // Otro jugador toma la losa justo antes de guardar.
+        caymaMatchAt7pm()
+        viewModel.createMatch()
+        advanceUntilIdle()
+
+        assertNull(viewModel.uiState.value.createdMatchId)
+        assertTrue(CreateMatchError.COURT_BUSY in viewModel.uiState.value.errors)
+        assertTrue(matchRepository.observeMatches().first().none { it.courtId == "losa-cayma" && it.hostId == "demo" })
+    }
+
+    @Test
+    fun picker_searchesByNameAddressOrDistrict_ignoringAccents() = runTest {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        viewModel.onCourtQueryChange("zamacola")
+        assertEquals(listOf("losa-zamacola"), viewModel.uiState.value.pickerCourts.map { it.id })
+        viewModel.onCourtQueryChange("simón bolívar")
+        assertEquals(listOf("losa-melgar"), viewModel.uiState.value.pickerCourts.map { it.id })
+        viewModel.onCourtQueryChange("bustamante rivero")
+        assertEquals(listOf("losa-bustamante"), viewModel.uiState.value.pickerCourts.map { it.id })
+        viewModel.onCourtQueryChange("no existe")
+        assertTrue(viewModel.uiState.value.pickerCourts.isEmpty())
+    }
+
+    @Test
+    fun picker_filtersByDistrict_andTogglesOff() = runTest {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        assertEquals(8, viewModel.uiState.value.districts.size)
+
+        viewModel.onCourtDistrictChange("Sachaca")
+        assertEquals(listOf("losa-sachaca"), viewModel.uiState.value.pickerCourts.map { it.id })
+        viewModel.onCourtDistrictChange("Sachaca")
+        assertNull(viewModel.uiState.value.courtDistrict)
+        assertEquals(8, viewModel.uiState.value.pickerCourts.size)
+    }
+
+    @Test
+    fun picker_keepsTheCourtFromCreateHere() = runTest {
+        val viewModel = viewModel(initialCourtId = "losa-melgar")
+        advanceUntilIdle()
+
+        viewModel.onCourtDistrictChange("Cayma")
+        viewModel.onCourtQueryChange("cayma")
+        assertEquals("losa-melgar", viewModel.uiState.value.courtId)
     }
 
     @Test

@@ -89,8 +89,7 @@ class SocialFlowTest {
         composeRule.onNodeWithText("Crear partido", useUnmergedTree = true).performClick()
         waitForText("Serás el anfitrión")
 
-        composeRule.onNodeWithText("Losa").performClick()
-        composeRule.onNodeWithText("Losa Deportiva Sachaca · Sachaca").performClick()
+        composeRule.pickCourt(query = "sachaca", courtName = "Losa Deportiva Sachaca")
 
         // Mañana; si cae en el mes siguiente, avanza el calendario.
         val tomorrow = LocalDate.now().plusDays(1)

@@ -57,7 +57,6 @@ import com.vapsa.fulbazo.R
 import com.vapsa.fulbazo.domain.model.MatchLevel
 import com.vapsa.fulbazo.domain.model.NewMatch
 import com.vapsa.fulbazo.ui.components.DateField
-import com.vapsa.fulbazo.ui.components.DropdownField
 import com.vapsa.fulbazo.ui.components.LoadingState
 import com.vapsa.fulbazo.ui.components.TimeField
 import com.vapsa.fulbazo.ui.match.labelRes
@@ -66,6 +65,10 @@ import java.time.LocalTime
 import androidx.compose.ui.res.pluralStringResource
 import com.vapsa.fulbazo.ui.theme.brandGradient
 import com.vapsa.fulbazo.ui.components.SkeletonLayout
+import com.vapsa.fulbazo.BuildConfig
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 /** Hasta cuántos días adelante se puede programar un partido. */
 private const val MAX_DAYS_AHEAD = 60L
@@ -101,6 +104,8 @@ fun CreateMatchRoute(
         actions = CreateMatchActions(
             onBack = onNavigateBack,
             onCourtSelected = viewModel::onCourtSelected,
+            onCourtQueryChange = viewModel::onCourtQueryChange,
+            onCourtDistrictChange = viewModel::onCourtDistrictChange,
             onDateChange = viewModel::onDateChange,
             onTimeChange = viewModel::onTimeChange,
             onSlotsChange = viewModel::onSlotsChange,
@@ -116,6 +121,8 @@ fun CreateMatchRoute(
 data class CreateMatchActions(
     val onBack: () -> Unit = {},
     val onCourtSelected: (courtId: String) -> Unit = {},
+    val onCourtQueryChange: (String) -> Unit = {},
+    val onCourtDistrictChange: (String?) -> Unit = {},
     val onDateChange: (LocalDate) -> Unit = {},
     val onTimeChange: (LocalTime) -> Unit = {},
     val onSlotsChange: (Int) -> Unit = {},
@@ -133,7 +140,24 @@ fun CreateMatchScreen(
     actions: CreateMatchActions,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    /** Sin clave de Google Maps el selector muestra solo la búsqueda y la lista. */
+    mapsAvailable: Boolean = BuildConfig.HAS_MAPS_API_KEY,
 ) {
+    var pickerOpen by rememberSaveable { mutableStateOf(false) }
+    if (pickerOpen) {
+        CourtPickerDialog(
+            uiState = uiState,
+            mapsAvailable = mapsAvailable,
+            onQueryChange = actions.onCourtQueryChange,
+            onDistrictChange = actions.onCourtDistrictChange,
+            onCourtChosen = {
+                actions.onCourtSelected(it)
+                actions.onCourtQueryChange("") // La próxima vez se abre sin búsqueda.
+                pickerOpen = false
+            },
+            onDismiss = { pickerOpen = false },
+        )
+    }
     Scaffold(
         modifier = modifier,
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -173,11 +197,9 @@ fun CreateMatchScreen(
             CreateMatchBanner()
 
             MatchFormSection("01", stringResource(R.string.create_match_section_place)) {
-                DropdownField(
+                CourtPickerField(
                     selected = uiState.selectedCourt,
-                    options = uiState.courts,
-                    optionLabel = { "${it.name} · ${it.district}" },
-                    onSelected = { actions.onCourtSelected(it.id) },
+                    onClick = { pickerOpen = true },
                     label = stringResource(R.string.create_match_court),
                     error = if (CreateMatchError.COURT_REQUIRED in errors) {
                         stringResource(R.string.create_match_error_court)
@@ -214,6 +236,14 @@ fun CreateMatchScreen(
                         },
                         enabled = enabled,
                         modifier = Modifier.weight(1f),
+                    )
+                }
+                // La losa ya tiene un partido que se cruza con este horario.
+                uiState.courtConflict?.let { conflict ->
+                    Text(
+                        text = courtBusyMessage(conflict),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
                     )
                 }
             }
@@ -296,7 +326,7 @@ fun CreateMatchScreen(
             Spacer(Modifier.height(8.dp))
             Button(
                 onClick = actions.onCreate,
-                enabled = enabled,
+                enabled = enabled && uiState.courtConflict == null,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
