@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.vapsa.fulbazo.BuildConfig
 import com.vapsa.fulbazo.domain.model.Court
 import com.vapsa.fulbazo.domain.model.GeoPoint
+import com.vapsa.fulbazo.domain.model.Match
 import com.vapsa.fulbazo.domain.model.MatchStatus
 import com.vapsa.fulbazo.domain.model.location
 import com.vapsa.fulbazo.domain.repository.AuthRepository
@@ -54,6 +55,13 @@ data class MapUiState(
     val matchCountByCourt: Map<String, Int> = emptyMap(),
     /** Losa elegida en el filtro de "Partidos cercanos", o `null` para ver todas. */
     val selectedCourtId: String? = null,
+    /** Distrito elegido en el filtro, o `null` para ver todos. Se combina con la losa. */
+    val selectedDistrict: String? = null,
+    /**
+     * Losas ocupadas: con un partido (no cancelado) en curso o que empieza dentro de la
+     * próxima hora. En el mapa van en rojo; las demás, libres, en verde.
+     */
+    val occupiedCourtIds: Set<String> = emptySet(),
     /** Losa abierta en la hoja de detalle, o `null` si está cerrada. */
     val openedCourtId: String? = null,
     val locationPermission: LocationPermission = LocationPermission.UNKNOWN,
@@ -80,9 +88,20 @@ data class MapUiState(
     val courtIdsWithMatches: Set<String>
         get() = matchCountByCourt.filterValues { it > 0 }.keys
 
+    /** Distritos que tienen losas, en orden alfabético (para el filtro). */
+    val districts: List<String>
+        get() = courts.map { it.district }.filter { it.isNotBlank() }.distinct().sortedWith(String.CASE_INSENSITIVE_ORDER)
+
+    /** Losas del distrito elegido (todas si no hay distrito): las del mapa y del filtro. */
+    val visibleCourts: List<Court>
+        get() = if (selectedDistrict == null) courts else courts.filter { it.district == selectedDistrict }
+
     /** Losas que aparecen en el filtro: primero las que tienen partidos. */
     val filterCourts: List<Court>
-        get() = courts.sortedByDescending { matchCountByCourt[it.id] ?: 0 }
+        get() = visibleCourts.sortedByDescending { matchCountByCourt[it.id] ?: 0 }
+
+    /** Hay algún filtro puesto (losa o distrito). */
+    val isFiltered: Boolean get() = selectedCourtId != null || selectedDistrict != null
 
     val sortedByDistance: Boolean get() = userLocation != null
 }
@@ -116,6 +135,7 @@ class MapViewModel(
     )
 
     private val selectedCourtId = MutableStateFlow<String?>(null)
+    private val selectedDistrict = MutableStateFlow<String?>(null)
     private val openedCourtId = MutableStateFlow<String?>(null)
     private val permission = MutableStateFlow(LocationPermission.UNKNOWN)
     private val userLocation = MutableStateFlow<GeoPoint?>(null)
@@ -146,23 +166,31 @@ class MapViewModel(
                 courts = courts,
                 matches = upcoming,
                 matchCountByCourt = upcoming.groupingBy { it.courtId }.eachCount(),
+                occupiedCourtIds = occupiedCourtIds(matches, now()),
                 userLocation = location,
             )
         }
             .catch { emit(MapUiState(isLoading = false, loadFailed = true)) }
     }
 
+    private val filters = combine(selectedCourtId, selectedDistrict, ::Pair)
+
     val uiState: StateFlow<MapUiState> = combine(
         content,
-        selectedCourtId,
+        filters,
         openedCourtId,
         permission,
         courtRepository.syncStatus,
-    ) { state, selected, opened, permission, courtSync ->
+    ) { state, (selected, district), opened, permission, courtSync ->
         state.copy(
             courtSync = courtSync,
-            matches = if (selected == null) state.matches else state.matches.filter { it.courtId == selected },
+            matches = when {
+                selected != null -> state.matches.filter { it.courtId == selected }
+                district != null -> state.matches.filter { it.district == district }
+                else -> state.matches
+            },
             selectedCourtId = selected,
+            selectedDistrict = district,
             openedCourtId = opened,
             locationPermission = permission,
             mapsAvailable = mapsConfigured,
@@ -202,6 +230,23 @@ class MapViewModel(
         selectedCourtId.update { current -> if (courtId == current) null else courtId }
     }
 
+    /**
+     * Filtra por distrito; tocar el mismo otra vez lo quita. Si la losa elegida no es de
+     * ese distrito, también se quita la losa.
+     */
+    fun onFilterDistrict(district: String?) {
+        selectedDistrict.update { current -> if (district == current) null else district }
+        val chosen = selectedDistrict.value ?: return
+        val courtDistrict = uiState.value.courts.firstOrNull { it.id == selectedCourtId.value }?.district
+        if (courtDistrict != null && courtDistrict != chosen) selectedCourtId.value = null
+    }
+
+    /** Quita los dos filtros. */
+    fun clearFilters() {
+        selectedCourtId.value = null
+        selectedDistrict.value = null
+    }
+
     /** Abre la hoja con el detalle de la losa (desde un marcador o el filtro). */
     fun openCourt(courtId: String) {
         openedCourtId.value = courtId
@@ -211,6 +256,23 @@ class MapViewModel(
         openedCourtId.value = null
     }
 }
+
+/**
+ * Losas con un partido no cancelado en curso (dura [Match.DEFAULT_DURATION_MINUTES]) o
+ * que empieza dentro de la próxima hora.
+ */
+internal fun occupiedCourtIds(matches: List<Match>, now: LocalDateTime): Set<String> =
+    matches
+        .filter { it.status != MatchStatus.CANCELLED }
+        .filter { match ->
+            match.dateTime.isBefore(now.plusMinutes(OCCUPIED_AHEAD_MINUTES)) &&
+                match.dateTime.plusMinutes(Match.DEFAULT_DURATION_MINUTES).isAfter(now)
+        }
+        .map { it.courtId }
+        .toSet()
+
+/** Una losa se marca ocupada desde una hora antes del partido. */
+internal const val OCCUPIED_AHEAD_MINUTES = 60L
 
 /**
  * Ordena del más cercano al más lejano; a igual distancia (misma losa) o sin

@@ -20,6 +20,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import javax.inject.Inject
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.assertCountEquals
+import com.vapsa.fulbazo.ui.map.MAP_MATCHES_LIST_TAG
 
 /**
  * Prueba de punta a punta del detalle de losa desde el mapa.
@@ -79,11 +83,16 @@ class CourtDetailFlowTest {
         loginAsDemo()
         composeRule.onNode(hasText("Losa Deportiva Cayma (", substring = true) and hasClickAction()).performClick()
 
+        // Con el filtro, la lista solo tiene el partido de Cayma (de vale9), que queda al
+        // final: se baja hasta él porque el filtro ocupa media pantalla.
+        val list = composeRule.onNode(hasTestTag(MAP_MATCHES_LIST_TAG))
         composeRule.waitUntil(5_000) {
-            composeRule.onAllNodesWithText("Anfitrión: vale9").fetchSemanticsNodes().isNotEmpty() &&
-                composeRule.onAllNodesWithText("Anfitrión: carlitos10").fetchSemanticsNodes().isEmpty()
+            runCatching { list.performScrollToNode(hasText("Anfitrión: vale9")) }.isSuccess
         }
+        composeRule.onAllNodesWithText("Anfitrión: vale9").assertCountEquals(1)
+        composeRule.onAllNodesWithText("Anfitrión: carlitos10").assertCountEquals(0)
 
+        list.performScrollToNode(hasText("Ver losa"))
         composeRule.onNodeWithText("Ver losa").performClick()
         waitForText("Próximos partidos")
         composeRule.onNodeWithText("Plaza de Cayma · Cayma").assertIsDisplayed()
