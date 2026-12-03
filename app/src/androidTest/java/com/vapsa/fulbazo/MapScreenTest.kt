@@ -2,6 +2,9 @@ package com.vapsa.fulbazo
 
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -76,6 +79,45 @@ class MapScreenTest {
     }
 
     @Test
+    fun filterMenus_chooseDistrict_andTypeToFindACourt() {
+        val twoDistricts = courts + Court("c2", "Losa Deportiva Umacollo", "Yanahuara", -16.39, -71.55)
+        val district = mutableStateOf<String?>(null)
+        val court = mutableStateOf<String?>(null)
+        composeRule.setContent {
+            FulbazoTheme {
+                MapScreen(
+                    uiState = MapUiState(
+                        isLoading = false,
+                        courts = twoDistricts,
+                        selectedDistrict = district.value,
+                        selectedCourtId = court.value,
+                        mapsAvailable = false,
+                    ),
+                    actions = MapActions(
+                        onFilterDistrict = { district.value = it },
+                        onFilterCourt = { court.value = it },
+                    ),
+                )
+            }
+        }
+        composeRule.onNodeWithTag(MAP_MATCHES_LIST_TAG).performScrollToIndex(1)
+
+        // Menú "Distrito": Todos y los distritos.
+        composeRule.onNodeWithText("Todos").performClick()
+        composeRule.onNodeWithText("Yanahuara").performClick()
+        assertEquals("Yanahuara", district.value)
+
+        // Menú "Losa": al escribir solo quedan las que coinciden (sin importar tildes).
+        district.value = null
+        composeRule.onNodeWithText("Todas").performClick()
+        composeRule.onNodeWithText("Todas", useUnmergedTree = true).assertExists()
+        composeRule.onNode(hasSetTextAction() and hasText("Losa")).performTextInput("umac")
+        composeRule.onNodeWithText("Losa Deportiva Cayma (0)").assertDoesNotExist()
+        composeRule.onNodeWithText("Losa Deportiva Umacollo (0)").performClick()
+        assertEquals("c2", court.value)
+    }
+
+    @Test
     fun selectingCourt_showsDetailsAndCanClearFilter() {
         val selectedCourt = mutableStateOf<String?>(null)
         composeRule.setContent {
@@ -94,6 +136,8 @@ class MapScreenTest {
 
         val matches = composeRule.onNodeWithTag(MAP_MATCHES_LIST_TAG)
         matches.performScrollToIndex(1)
+        // El filtro es un menú desplegable: se abre y se elige la losa.
+        composeRule.onNodeWithText("Losa").performClick()
         composeRule.onNodeWithText("Losa Deportiva Cayma (0)").performClick()
         composeRule.onNodeWithText("0 partidos próximos").assertExists()
         composeRule.onNodeWithText("Quitar filtro").performScrollTo().performClick()

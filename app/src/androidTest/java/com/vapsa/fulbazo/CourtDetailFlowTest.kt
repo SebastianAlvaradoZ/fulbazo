@@ -81,6 +81,10 @@ class CourtDetailFlowTest {
     @Test
     fun courtFilter_showsOnlyItsMatches_andOpensCourtDetail() {
         loginAsDemo()
+        // El filtro de losa es un menú desplegable: se abre y se elige Cayma.
+        val courtMenu = hasSetTextAction() and hasText("Losa")
+        composeRule.onNode(hasTestTag(MAP_MATCHES_LIST_TAG)).performScrollToNode(courtMenu)
+        composeRule.onNode(courtMenu).performClick()
         composeRule.onNode(hasText("Losa Deportiva Cayma (", substring = true) and hasClickAction()).performClick()
 
         // Con el filtro, la lista solo tiene el partido de Cayma (de vale9), que queda al

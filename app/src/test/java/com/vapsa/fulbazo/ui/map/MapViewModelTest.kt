@@ -72,15 +72,19 @@ class MapViewModelTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
         advanceUntilIdle()
         assertEquals(1, viewModel.uiState.value.matchCountByCourt["losa-cayma"])
-        // En el filtro aparecen primero las losas que tienen partidos.
-        val state = viewModel.uiState.value
-        assertTrue((state.matchCountByCourt[state.filterCourts.first().id] ?: 0) > 0)
+        // El menú del filtro lista las losas en orden alfabético.
+        val names = viewModel.uiState.value.filterCourts.map { it.name.lowercase() }
+        assertEquals(names.sorted(), names)
 
         viewModel.onFilterCourt("losa-cayma")
         advanceUntilIdle()
         assertEquals(listOf("losa-cayma"), viewModel.uiState.value.matches.map { it.courtId })
 
+        // Elegir otra vez la misma losa la mantiene; "Todas" quita el filtro.
         viewModel.onFilterCourt("losa-cayma")
+        advanceUntilIdle()
+        assertEquals(listOf("losa-cayma"), viewModel.uiState.value.matches.map { it.courtId })
+        viewModel.onFilterCourt(null)
         advanceUntilIdle()
         assertEquals(3, viewModel.uiState.value.matches.size)
     }
@@ -278,10 +282,17 @@ class MapViewModelTest {
         viewModel.onFilterDistrict("Cayma")
         advanceUntilIdle()
         val state = viewModel.uiState.value
-        assertNull(state.selectedCourtId) // Umacollo es de Yanahuara.
+        assertNull(state.selectedCourtId) // Cambiar de distrito vuelve la losa a "Todas".
         assertEquals(listOf("losa-cayma"), state.visibleCourts.map { it.id })
         assertEquals(listOf("losa-cayma"), state.matches.map { it.courtId })
         assertTrue(state.isFiltered)
+
+        // Elegir una losa del distrito no quita el distrito.
+        viewModel.onFilterCourt("losa-cayma")
+        viewModel.onFilterDistrict("Cayma")
+        advanceUntilIdle()
+        assertEquals("losa-cayma", viewModel.uiState.value.selectedCourtId)
+        assertEquals("Cayma", viewModel.uiState.value.selectedDistrict)
 
         viewModel.clearFilters()
         advanceUntilIdle()

@@ -30,12 +30,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -103,6 +100,7 @@ private const val CITY_ZOOM = 12.5f
 
 /** Zoom al centrarte en tu ubicación: se ven tus calles y las losas de alrededor. */
 private const val NEARBY_ZOOM = 13f
+private const val COURT_ZOOM = 16f
 
 /** Si tu ubicación está a menos de esto de Arequipa, el mapa se centra en ti. */
 private const val NEARBY_CITY_KM = 40.0
@@ -413,76 +411,26 @@ private fun OfflineCourtsBanner(status: CourtSyncStatus, onRetry: () -> Unit) {
 private fun CourtFilter(uiState: MapUiState, actions: MapActions) {
     val scheme = MaterialTheme.colorScheme
     val selectedCourt = uiState.courts.firstOrNull { it.id == uiState.selectedCourtId }
-    val chipColors = FilterChipDefaults.filterChipColors(
-        selectedContainerColor = scheme.tertiaryContainer,
-        selectedLabelColor = scheme.onTertiaryContainer,
-        selectedLeadingIconColor = scheme.onTertiaryContainer,
-    )
     Surface(shape = MaterialTheme.shapes.large, color = scheme.surfaceContainer) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.map_filter_heading), style = MaterialTheme.typography.titleMedium)
+            // Dos menús desplegables: elegir un distrito encuadra el mapa en él y vuelve la
+            // losa a "Todas"; elegir una losa centra el mapa en ella.
             if (uiState.districts.size > 1) {
-                Text(
-                    stringResource(R.string.map_filter_district_label),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = scheme.onSurfaceVariant,
-                )
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    item {
-                        FilterChip(
-                            selected = uiState.selectedDistrict == null,
-                            colors = chipColors,
-                            onClick = { actions.onFilterDistrict(null) },
-                            label = { Text(stringResource(R.string.map_filter_all_districts)) },
-                        )
-                    }
-                    items(uiState.districts, key = { "distrito-$it" }) { district ->
-                        val selected = uiState.selectedDistrict == district
-                        FilterChip(
-                            selected = selected,
-                            colors = chipColors,
-                            onClick = { actions.onFilterDistrict(district) },
-                            leadingIcon = if (selected) {
-                                { Icon(painterResource(R.drawable.ic_map), null, Modifier.size(18.dp)) }
-                            } else null,
-                            label = { Text(district, maxLines = 1) },
-                        )
-                    }
-                }
-                Text(
-                    stringResource(R.string.map_filter_court_label),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = scheme.onSurfaceVariant,
+                DistrictDropdown(
+                    districts = uiState.districts,
+                    selected = uiState.selectedDistrict,
+                    onSelected = actions.onFilterDistrict,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                item {
-                    FilterChip(
-                        selected = uiState.selectedCourtId == null,
-                        colors = chipColors,
-                        onClick = { actions.onFilterCourt(null) },
-                        label = { Text(stringResource(R.string.map_filter_all)) },
-                    )
-                }
-                items(uiState.filterCourts, key = { it.id }) { court ->
-                    val selected = uiState.selectedCourtId == court.id
-                    FilterChip(
-                        selected = selected,
-                        colors = chipColors,
-                        onClick = { actions.onFilterCourt(court.id) },
-                        leadingIcon = if (selected) {
-                            { Icon(painterResource(R.drawable.ic_place), null, Modifier.size(18.dp)) }
-                        } else null,
-                        label = {
-                            Text(
-                                stringResource(R.string.map_filter_court, court.name, uiState.matchCountByCourt[court.id] ?: 0),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                    )
-                }
-            }
+            CourtDropdown(
+                courts = uiState.filterCourts,
+                matchCountByCourt = uiState.matchCountByCourt,
+                selectedCourtId = uiState.selectedCourtId,
+                onSelected = actions.onFilterCourt,
+                modifier = Modifier.fillMaxWidth(),
+            )
             if (uiState.selectedCourtId != null) {
                 Surface(
                     shape = MaterialTheme.shapes.medium,
@@ -571,6 +519,19 @@ private fun CourtsGoogleMap(
             cameraPositionState.animate(CameraUpdateFactory.newLatLngZoom(GeoPoint.AREQUIPA.toLatLng(), CITY_ZOOM))
         }
         previousDistrict = selectedDistrict
+    }
+
+    // Al elegir una losa en el filtro, el mapa se centra en ella; al quitarla, vuelve al distrito.
+    var previousCourtId by remember { mutableStateOf(selectedCourtId) }
+    LaunchedEffect(selectedCourtId, mapLoaded) {
+        if (!mapLoaded) return@LaunchedEffect
+        val court = courts.firstOrNull { it.id == selectedCourtId }
+        if (court != null) {
+            cameraPositionState.animate(CameraUpdateFactory.newLatLngZoom(LatLng(court.latitude, court.longitude), COURT_ZOOM))
+        } else if (selectedCourtId == null && previousCourtId != null && selectedDistrict != null) {
+            cameraPositionState.animateToCourts(courts)
+        }
+        previousCourtId = selectedCourtId
     }
 
     val description = stringResource(R.string.map_content_description)

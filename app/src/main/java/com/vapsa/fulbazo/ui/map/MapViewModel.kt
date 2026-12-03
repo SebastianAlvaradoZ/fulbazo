@@ -96,9 +96,9 @@ data class MapUiState(
     val visibleCourts: List<Court>
         get() = if (selectedDistrict == null) courts else courts.filter { it.district == selectedDistrict }
 
-    /** Losas que aparecen en el filtro: primero las que tienen partidos. */
+    /** Losas que aparecen en el menú del filtro, en orden alfabético. */
     val filterCourts: List<Court>
-        get() = visibleCourts.sortedByDescending { matchCountByCourt[it.id] ?: 0 }
+        get() = visibleCourts.sortedBy { it.name.lowercase() }
 
     /** Hay algún filtro puesto (losa o distrito). */
     val isFiltered: Boolean get() = selectedCourtId != null || selectedDistrict != null
@@ -226,19 +226,16 @@ class MapViewModel(
         viewModelScope.launch { courtRepository.refresh() }
     }
 
+    /** Filtra por una losa; `null` es "Todas". */
     fun onFilterCourt(courtId: String?) {
-        selectedCourtId.update { current -> if (courtId == current) null else courtId }
+        selectedCourtId.value = courtId
     }
 
-    /**
-     * Filtra por distrito; tocar el mismo otra vez lo quita. Si la losa elegida no es de
-     * ese distrito, también se quita la losa.
-     */
+    /** Filtra por distrito (`null` es "Todos"). Cambiar de distrito vuelve la losa a "Todas". */
     fun onFilterDistrict(district: String?) {
-        selectedDistrict.update { current -> if (district == current) null else district }
-        val chosen = selectedDistrict.value ?: return
-        val courtDistrict = uiState.value.courts.firstOrNull { it.id == selectedCourtId.value }?.district
-        if (courtDistrict != null && courtDistrict != chosen) selectedCourtId.value = null
+        if (district == selectedDistrict.value) return
+        selectedDistrict.value = district
+        selectedCourtId.value = null
     }
 
     /** Quita los dos filtros. */
