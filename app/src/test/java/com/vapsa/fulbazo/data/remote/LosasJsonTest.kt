@@ -49,6 +49,14 @@ class LosasJsonTest {
     }
 
     @Test
+    fun everyCourtSaysIfItHasLighting() {
+        // Sin el dato, la app mostraría "Sin iluminación" aunque no se sepa.
+        val missing = courts.filterValues { it.hasLighting == null }.keys
+
+        assertTrue("Losas sin dato de iluminación: $missing", missing.isEmpty())
+    }
+
+    @Test
     fun theOriginalCourtsKeepTheirIds() {
         // Los partidos guardan el id de la losa: estos no pueden cambiar.
         val original = listOf(
