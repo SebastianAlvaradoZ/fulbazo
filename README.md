@@ -111,6 +111,12 @@ Proyecto final del curso de Desarrollo de Aplicaciones Móviles.
   del sistema** al recibir una.
 - **Perfil de otros jugadores:** estadísticas, partidos jugados juntos, botón de
   amistad e invitación a uno de tus partidos.
+- **Chat del partido:** el anfitrión y los jugadores inscritos conversan en
+  tiempo real para coordinar ("llevo pelota", "llego tarde"). Tiene burbujas con
+  avatar, apodo y hora, separador por día y un contador de mensajes nuevos en el
+  detalle. Cada uno puede borrar sus mensajes, de hasta 300 caracteres. Cuando el
+  partido se cancela o termina, queda solo para leer. Quien no juega el partido
+  no puede verlo.
 
 ### Estadísticas y comentarios
 - **Mis estadísticas:** pierna buena, posición y autoevaluación del 1 al 5
@@ -243,6 +249,7 @@ revisan cada lectura y escritura:
 | `usuarios/{uid}/privado/datos` | Celular, correo y fecha de nacimiento (solo los ve su dueño) |
 | `apodos/{apodo}` | Reserva del apodo para que no se repita |
 | `partidos/{id}` | Losa, anfitrión, fecha, cupos, nivel, estado y jugadores |
+| `partidos/{id}/mensajes/{id}` | Chat del partido (solo lo leen y escriben sus jugadores) |
 | `solicitudes/{partido}_{usuario}` | Pedido para unirse; solo el anfitrión lo responde |
 | `invitaciones/{partido}_{invitado}` | Invitación a un partido |
 | `solicitudesAmistad/{de}_{para}` y `amistades/{a}_{b}` | Solicitudes y amistades |
@@ -267,7 +274,8 @@ sin Firebase Storage. Las fechas se guardan con la hora de Perú.
 - TopAppBar con degradado verde, NavigationBar, botón flotante y tarjetas de
   partido con fecha grande, chips de hora, distancia y nivel, y barra de cupos.
 - Perfiles con portada y puntajes en un anillo de 1 a 5.
-- Estados de **carga, vacío y error** con ilustraciones propias.
+- Pantallas de carga con **esqueletos y efecto shimmer** que imitan la forma del
+  contenido, y estados de **vacío y error** con ilustraciones propias.
 - Animaciones de Compose: transiciones entre pantallas, listas animadas y
   números que cambian suavemente.
 - Todos los textos están en `strings.xml`, con plurales.
@@ -363,9 +371,9 @@ otra pide unirte a un partido y acepta la solicitud desde la primera.
 
 | Tipo | Cantidad | Qué cubren |
 |---|---|---|
-| Unitarias (JUnit) | 209 | ViewModels, validaciones, repositorios, widget, IA (prompts, parser y reparto sin IA) |
-| Instrumentadas (Compose) | 48 (43 corren siempre) | Flujos completos: registro, login, mapa, partidos, amigos, invitaciones, perfiles, eliminar cuenta y sin conexión |
-| Reglas de Firestore (emulador de Firebase) | 19 | Permisos de partidos, invitaciones, solicitudes, calificaciones, datos privados y eliminar cuenta |
+| Unitarias (JUnit) | 220 | ViewModels, validaciones, repositorios, widget, chat, IA (prompts, parser y reparto sin IA) |
+| Instrumentadas (Compose) | 50 (45 corren siempre) | Flujos completos: registro, login, mapa, partidos, chat, amigos, invitaciones, perfiles, eliminar cuenta y sin conexión |
+| Reglas de Firestore (emulador de Firebase) | 24 | Permisos de partidos, chat, invitaciones, solicitudes, calificaciones, datos privados y eliminar cuenta |
 
 ```bash
 # Unitarias
