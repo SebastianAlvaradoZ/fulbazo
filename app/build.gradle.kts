@@ -105,6 +105,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.coil.compose)
     implementation(libs.maps.compose)
+    // Agrupa las losas cercanas al alejar el mapa.
+    implementation(libs.maps.compose.utils)
     implementation(libs.play.services.location)
     implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.hilt.android)

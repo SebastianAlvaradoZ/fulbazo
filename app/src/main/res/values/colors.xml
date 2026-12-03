@@ -13,4 +13,6 @@
     <color name="widget_on_primary_container">#FF002204</color>
     <color name="widget_secondary_container">#FFD5E8CF</color>
     <color name="widget_on_secondary_container">#FF101F10</color>
+    <!-- Fondo del ícono adaptable (el verde oscuro del borde del dibujo). -->
+    <color name="ic_launcher_background">#FF0B4B34</color>
 </resources>

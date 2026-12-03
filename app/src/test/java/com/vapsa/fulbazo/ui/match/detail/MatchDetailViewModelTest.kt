@@ -20,6 +20,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import com.vapsa.fulbazo.domain.model.MatchStatus
+import org.junit.Assert.assertFalse
+import java.time.LocalDateTime
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MatchDetailViewModelTest {
@@ -139,5 +142,58 @@ class MatchDetailViewModelTest {
         val state = viewModel.uiState.value
         assertTrue(state.isFinished)
         assertEquals(ViewerRole.PLAYER, state.role)
+        assertFalse(state.canFinish)
+    }
+
+    /** Partido que empezó hace media hora (todavía no pasan los 90 minutos). */
+    private suspend fun inProgressMatch(hostId: String): String =
+        matchRepository.createMatch(
+            hostId,
+            NewMatch("losa-cayma", LocalDateTime.now().minusMinutes(30), slots = 10, level = MatchLevel.ANY),
+        ).getOrThrow().id
+
+    @Test
+    fun host_finishesStartedMatch_andCanRateRightAway() = runTest {
+        val viewModel = viewModel(inProgressMatch("demo"))
+        assertTrue(viewModel.uiState.value.canFinish)
+        assertFalse(viewModel.uiState.value.isFinished)
+
+        viewModel.finishMatch()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue(state.isFinished)
+        assertFalse(state.canFinish)
+        assertEquals(MatchDetailMessage.MATCH_FINISHED, state.message)
+        assertEquals(MatchStatus.FINISHED, state.match?.status)
+    }
+
+    @Test
+    fun futureMatch_cannotBeFinished() = runTest {
+        val viewModel = viewModel(demoHostedMatch())
+
+        assertFalse(viewModel.uiState.value.canFinish)
+        viewModel.finishMatch()
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isFinished)
+    }
+
+    @Test
+    fun onlyTheHostCanFinish() = runTest {
+        val matchId = inProgressMatch("carlos")
+        matchRepository.joinMatch(matchId, "demo")
+        val viewModel = viewModel(matchId)
+
+        assertEquals(ViewerRole.PLAYER, viewModel.uiState.value.role)
+        assertFalse(viewModel.uiState.value.canFinish)
+        assertTrue(matchRepository.finishMatch(matchId, "demo").isFailure)
+    }
+
+    @Test
+    fun cancelledMatch_cannotBeFinished() = runTest {
+        val matchId = demoHostedMatch()
+        matchRepository.cancelMatch(matchId, "demo")
+
+        assertTrue(matchRepository.finishMatch(matchId, "demo").isFailure)
     }
 }

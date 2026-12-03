@@ -168,6 +168,13 @@ service cloud.firestore {
               || (onlyChanges(['fechaHora']) && request.resource.data.fechaHora is timestamp
                 && request.resource.data.fechaHora > request.time))));
 
+      // El anfitrión da por terminado su partido desde la hora de inicio (sin
+      // esperar los 90 minutos), para que se pueda evaluar a los jugadores.
+      allow update: if signedIn() && uid() == resource.data.anfitrionId
+        && resource.data.estado in ['OPEN', 'FULL']
+        && request.time >= resource.data.fechaHora
+        && onlyChanges(['estado']) && request.resource.data.estado == 'FINISHED';
+
       allow delete: if false;
 
       // Chat del partido: solo el anfitrión y los jugadores inscritos. Se escribe

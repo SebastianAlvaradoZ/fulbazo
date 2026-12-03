@@ -27,6 +27,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import com.vapsa.fulbazo.domain.model.Match
+import com.vapsa.fulbazo.domain.model.MatchLevel
+import com.vapsa.fulbazo.domain.model.MatchStatus
+import java.time.LocalDateTime
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MapViewModelTest {
@@ -254,6 +258,51 @@ class MapViewModelTest {
 
         assertTrue(viewModel.uiState.value.courtsUnavailable)
         assertFalse(viewModel.uiState.value.showingSavedCourts)
+    }
+
+    @Test
+    fun filterByDistrict_showsItsCourtsAndMatches_andClearsCourtFromOtherDistrict() = runTest {
+        val authRepository = FakeAuthRepository(latencyMillis = 0)
+        val viewModel = MapViewModel(
+            authRepository,
+            FakeCourtRepository(),
+            FakeMatchRepository(latencyMillis = 0),
+            FakePlayerRepository(authRepository),
+            FakeLocationRepository(),
+        )
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+        advanceUntilIdle()
+        assertEquals(8, viewModel.uiState.value.districts.size)
+
+        viewModel.onFilterCourt("losa-umacollo")
+        viewModel.onFilterDistrict("Cayma")
+        advanceUntilIdle()
+        val state = viewModel.uiState.value
+        assertNull(state.selectedCourtId) // Umacollo es de Yanahuara.
+        assertEquals(listOf("losa-cayma"), state.visibleCourts.map { it.id })
+        assertEquals(listOf("losa-cayma"), state.matches.map { it.courtId })
+        assertTrue(state.isFiltered)
+
+        viewModel.clearFilters()
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isFiltered)
+        assertEquals(3, viewModel.uiState.value.matches.size)
+    }
+
+    @Test
+    fun occupiedCourts_inProgressOrStartingWithinAnHour_notCancelledOrPast() {
+        val now = LocalDateTime.of(2026, 12, 5, 18, 0)
+        fun match(id: String, start: LocalDateTime, status: MatchStatus = MatchStatus.OPEN) =
+            Match(id, "losa-$id", "host", start, 10, MatchLevel.ANY, status, listOf("host"))
+        val matches = listOf(
+            match("en-curso", now.minusMinutes(30)),
+            match("en-media-hora", now.plusMinutes(30)),
+            match("en-dos-horas", now.plusHours(2)),
+            match("terminado", now.minusMinutes(90)),
+            match("cancelado", now.plusMinutes(10), MatchStatus.CANCELLED),
+        )
+
+        assertEquals(setOf("losa-en-curso", "losa-en-media-hora"), occupiedCourtIds(matches, now))
     }
 
     private companion object {

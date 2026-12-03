@@ -19,6 +19,13 @@ interface MatchRepository {
     suspend fun rescheduleMatch(matchId: String, hostId: String, dateTime: LocalDateTime): Result<Unit>
 
     suspend fun cancelMatch(matchId: String, hostId: String): Result<Unit>
+
+    /**
+     * El anfitrión da por terminado su partido (pasa a [com.vapsa.fulbazo.domain.model.MatchStatus.FINISHED]).
+     * Solo desde la hora de inicio y si no está cancelado.
+     */
+    suspend fun finishMatch(matchId: String, hostId: String): Result<Unit>
+
     suspend fun updateDescription(matchId: String, hostId: String, description: String): Result<Unit>
 
     /** Saca al jugador del partido. El anfitrión no puede salir de su propio partido. */

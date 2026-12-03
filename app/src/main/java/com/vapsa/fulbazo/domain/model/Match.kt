@@ -39,6 +39,10 @@ data class Match(
         status == MatchStatus.FINISHED ||
             (status != MatchStatus.CANCELLED && !dateTime.plusMinutes(DEFAULT_DURATION_MINUTES).isAfter(now))
 
+    /** Ya empezó y sigue abierto: el anfitrión puede finalizarlo sin esperar los 90 minutos. */
+    fun canBeFinishedAt(now: LocalDateTime): Boolean =
+        status in setOf(MatchStatus.OPEN, MatchStatus.FULL) && !dateTime.isAfter(now)
+
     val spotsLeft: Int get() = (slots - playerIds.size).coerceAtLeast(0)
 
     companion object {

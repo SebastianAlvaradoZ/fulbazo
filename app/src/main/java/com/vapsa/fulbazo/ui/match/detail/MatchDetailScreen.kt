@@ -117,6 +117,7 @@ fun MatchDetailRoute(
             MatchDetailMessage.MATCH_RESCHEDULED -> context.getString(R.string.match_rescheduled)
             MatchDetailMessage.MATCH_UPDATED -> context.getString(R.string.match_description_updated)
             MatchDetailMessage.LEFT_MATCH -> context.getString(R.string.match_detail_left)
+            MatchDetailMessage.MATCH_FINISHED -> context.getString(R.string.match_finished_message)
         }
         snackbarHostState.showSnackbar(text)
         viewModel.onMessageShown()
@@ -131,6 +132,7 @@ fun MatchDetailRoute(
             onCancelRequest = viewModel::cancelRequest,
             onLeave = viewModel::leaveMatch,
             onCancelMatch = viewModel::cancelMatch,
+            onFinishMatch = viewModel::finishMatch,
             onEditDescription = viewModel::editDescription,
             onReschedule = viewModel::rescheduleMatch,
             onRespond = viewModel::respondToRequest,
@@ -149,6 +151,7 @@ data class MatchDetailActions(
     val onCancelRequest: () -> Unit = {},
     val onLeave: () -> Unit = {},
     val onCancelMatch: () -> Unit = {},
+    val onFinishMatch: () -> Unit = {},
     val onEditDescription: (String) -> Unit = {},
     val onReschedule: (LocalDateTime) -> Unit = {},
     val onRespond: (requestId: String, accept: Boolean) -> Unit = { _, _ -> },
@@ -171,6 +174,7 @@ fun MatchDetailScreen(
     chatSection: @Composable () -> Unit = {},
 ) {
     var confirmCancellation by remember { mutableStateOf(false) }
+    var confirmFinish by remember { mutableStateOf(false) }
     var descriptionDraft by remember { mutableStateOf<String?>(null) }
     var scheduleDraft by remember { mutableStateOf<LocalDateTime?>(null) }
     scheduleDraft?.let { dateTime ->
@@ -226,6 +230,22 @@ fun MatchDetailScreen(
             },
             dismissButton = {
                 TextButton(onClick = { confirmCancellation = false }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
+    if (confirmFinish) {
+        AlertDialog(
+            onDismissRequest = { confirmFinish = false },
+            title = { Text(stringResource(R.string.match_finish_title)) },
+            text = { Text(stringResource(R.string.match_finish_explanation)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmFinish = false
+                    actions.onFinishMatch()
+                }) { Text(stringResource(R.string.match_finish_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmFinish = false }) { Text(stringResource(R.string.action_cancel)) }
             },
         )
     }
@@ -317,6 +337,17 @@ fun MatchDetailScreen(
                     item { MatchCard(match) }
                     if (uiState.role == ViewerRole.HOST || uiState.role == ViewerRole.PLAYER) {
                         item { chatSection() }
+                    }
+                    // Ya empezó: el anfitrión lo cierra cuando terminen de jugar.
+                    if (uiState.canFinish) {
+                        item { HelperText(stringResource(R.string.match_finish_hint)) }
+                        item {
+                            Button(
+                                enabled = !uiState.isBusy,
+                                onClick = { confirmFinish = true },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) { Text(stringResource(R.string.match_finish_title)) }
+                        }
                     }
                     if (uiState.isFinished) {
                         item { HelperText(stringResource(R.string.match_detail_finished)) }

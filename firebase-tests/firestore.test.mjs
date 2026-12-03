@@ -252,6 +252,37 @@ test('en un partido cancelado o terminado el chat es solo para leer', async () =
   await assertFails(addDoc(collection(db, 'partidos/m3/mensajes'), message('ana')));
 });
 
+test('solo el anfitrión finaliza su partido y solo desde la hora de inicio', async () => {
+  // m1 todavía no empieza; m2 empezó hace 30 minutos.
+  await assertFails(updateDoc(doc(signedIn('host'), 'partidos/m1'), { estado: 'FINISHED' }));
+  await assertFails(updateDoc(doc(signedIn('ana'), 'partidos/m2'), { estado: 'FINISHED' }));
+  await assertFails(updateDoc(doc(signedIn('host'), 'partidos/m2'), { estado: 'FINISHED', cupos: 10 }));
+  await assertSucceeds(updateDoc(doc(signedIn('host'), 'partidos/m2'), { estado: 'FINISHED' }));
+  // Ya terminado: no vuelve a abrirse ni se cancela.
+  await assertFails(updateDoc(doc(signedIn('host'), 'partidos/m2'), { estado: 'OPEN' }));
+  await assertFails(updateDoc(doc(signedIn('host'), 'partidos/m2'), { estado: 'CANCELLED' }));
+});
+
+test('un partido cancelado no se puede finalizar', async () => {
+  await environment.withSecurityRulesDisabled(async (context) => {
+    await updateDoc(doc(context.firestore(), 'partidos/m2'), { estado: 'CANCELLED' });
+  });
+  await assertFails(updateDoc(doc(signedIn('host'), 'partidos/m2'), { estado: 'FINISHED' }));
+});
+
+test('al finalizarlo se puede evaluar al instante y el chat queda solo para leer', async () => {
+  const fields = {
+    SPEED: 3, TECHNIQUE: 3, PASSING: 3, SHOOTING: 3, DEFENDING: 3, STAMINA: 3, TEAMWORK: 3,
+  };
+  const db = signedIn('host');
+  await assertSucceeds(updateDoc(doc(db, 'partidos/m2'), { estado: 'FINISHED' }));
+  await assertSucceeds(setDoc(doc(db, 'calificaciones/m2_host_ana'), {
+    partidoId: 'm2', evaluadorId: 'host', evaluadoId: 'ana', rol: 'FIELD',
+    habilidadesCampo: fields, habilidadesArquero: {},
+  }));
+  await assertFails(addDoc(collection(signedIn('ana'), 'partidos/m2/mensajes'), message('ana')));
+});
+
 test('cada uno borra sus mensajes, nadie los edita', async () => {
   await environment.withSecurityRulesDisabled(async (context) => {
     await setDoc(doc(context.firestore(), 'partidos/m2/mensajes/x'), { autorId: 'ana', texto: 'Hola', enviadoEn: Timestamp.now() });

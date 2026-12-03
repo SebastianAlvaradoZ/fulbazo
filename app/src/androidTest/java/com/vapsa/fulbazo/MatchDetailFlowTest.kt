@@ -96,7 +96,7 @@ class MatchDetailFlowTest {
     @Test
     fun host_receivesRequests_andAcceptsOne() {
         loginAsDemo()
-        createMatchAt("Losa Deportiva Bustamante · José Luis Bustamante y Rivero")
+        createMatchAt(query = "dolores", courtName = "Losa Deportiva Bustamante")
 
         // Otros dos jugadores piden unirse al partido recién creado.
         runBlocking {
@@ -116,11 +116,10 @@ class MatchDetailFlowTest {
         composeRule.onNodeWithText("Jugadores (2/10)").assertIsDisplayed()
     }
 
-    private fun createMatchAt(courtLabel: String) {
+    private fun createMatchAt(query: String, courtName: String) {
         composeRule.onNodeWithText("Crear partido", useUnmergedTree = true).performClick()
         waitForText("Serás el anfitrión")
-        composeRule.onNodeWithText("Losa").performClick()
-        composeRule.onNodeWithText(courtLabel).performClick()
+        composeRule.pickCourt(query, courtName)
 
         val tomorrow = LocalDate.now().plusDays(1)
         composeRule.onNodeWithText("Fecha").performClick()

@@ -91,6 +91,7 @@ import com.vapsa.fulbazo.ui.court.CourtDetailSheet
 import com.vapsa.fulbazo.ui.match.MatchCard
 import com.vapsa.fulbazo.ui.theme.FulbazoTheme
 import kotlinx.coroutines.delay
+import androidx.compose.ui.graphics.Color
 
 /** Parte de la pantalla que ocupa el mapa; el resto es la lista de partidos. */
 private const val MAP_HEIGHT_FRACTION = 0.42f
@@ -160,6 +161,8 @@ fun MapRoute(
             onOpenMatch = onOpenMatch,
             onOpenCourt = viewModel::openCourt,
             onFilterCourt = viewModel::onFilterCourt,
+            onFilterDistrict = viewModel::onFilterDistrict,
+            onClearFilters = viewModel::clearFilters,
             onRetryCourts = viewModel::retryCourts,
             onRetryMatches = viewModel::retryMatchFeed,
             onRequestLocation = {
@@ -206,6 +209,8 @@ data class MapActions(
     val onOpenMatch: (matchId: String) -> Unit = {},
     val onOpenCourt: (courtId: String) -> Unit = {},
     val onFilterCourt: (courtId: String?) -> Unit = {},
+    val onFilterDistrict: (district: String?) -> Unit = {},
+    val onClearFilters: () -> Unit = {},
     /** Vuelve a pedir el permiso de ubicación (o abre Ajustes si ya no se puede). */
     val onRequestLocation: () -> Unit = {},
     /** Vuelve a descargar las losas después de un error de conexión. */
@@ -228,9 +233,11 @@ fun MapScreen(
                 .fillMaxHeight(MAP_HEIGHT_FRACTION)
             if (uiState.mapsAvailable) {
                 CourtsGoogleMap(
-                    courts = uiState.courts,
+                    courts = uiState.visibleCourts,
                     matchCountByCourt = uiState.matchCountByCourt,
+                    occupiedCourtIds = uiState.occupiedCourtIds,
                     selectedCourtId = uiState.selectedCourtId,
+                    selectedDistrict = uiState.selectedDistrict,
                     showMyLocation = uiState.locationPermission == LocationPermission.GRANTED,
                     userLocation = uiState.userLocation,
                     onCourtClick = actions.onOpenCourt,
@@ -239,8 +246,9 @@ fun MapScreen(
             } else {
                 // Sin clave de Maps no hay mapa, pero las losas se siguen pudiendo tocar.
                 CourtsGridFallback(
-                    courts = uiState.courts,
+                    courts = uiState.visibleCourts,
                     matchCountByCourt = uiState.matchCountByCourt,
+                    occupiedCourtIds = uiState.occupiedCourtIds,
                     selectedCourtId = uiState.selectedCourtId,
                     onCourtClick = actions.onOpenCourt,
                     modifier = mapModifier,
@@ -346,14 +354,14 @@ private fun NearbyMatchesList(
             uiState.matches.isEmpty() -> item {
                 EmptyState(
                     stringResource(
-                        if (uiState.selectedCourtId == null) R.string.map_empty else R.string.map_filter_empty,
+                        if (!uiState.isFiltered) R.string.map_empty else R.string.map_filter_empty,
                     ),
                     iconRes = R.drawable.ic_matches,
                     title = stringResource(
-                        if (uiState.selectedCourtId == null) R.string.map_no_matches_title else R.string.map_no_filtered_matches_title,
+                        if (!uiState.isFiltered) R.string.map_no_matches_title else R.string.map_no_filtered_matches_title,
                     ),
-                    actionLabel = uiState.selectedCourtId?.let { stringResource(R.string.map_clear_filter) },
-                    onAction = { actions.onFilterCourt(null) },
+                    actionLabel = if (uiState.isFiltered) stringResource(R.string.map_clear_filter) else null,
+                    onAction = { actions.onClearFilters() },
                 )
             }
             else -> items(uiState.matches, key = { it.matchId }) { item ->
@@ -408,6 +416,40 @@ private fun CourtFilter(uiState: MapUiState, actions: MapActions) {
     Surface(shape = MaterialTheme.shapes.large, color = scheme.surfaceContainer) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.map_filter_heading), style = MaterialTheme.typography.titleMedium)
+            if (uiState.districts.size > 1) {
+                Text(
+                    stringResource(R.string.map_filter_district_label),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = scheme.onSurfaceVariant,
+                )
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    item {
+                        FilterChip(
+                            selected = uiState.selectedDistrict == null,
+                            colors = chipColors,
+                            onClick = { actions.onFilterDistrict(null) },
+                            label = { Text(stringResource(R.string.map_filter_all_districts)) },
+                        )
+                    }
+                    items(uiState.districts, key = { "distrito-$it" }) { district ->
+                        val selected = uiState.selectedDistrict == district
+                        FilterChip(
+                            selected = selected,
+                            colors = chipColors,
+                            onClick = { actions.onFilterDistrict(district) },
+                            leadingIcon = if (selected) {
+                                { Icon(painterResource(R.drawable.ic_map), null, Modifier.size(18.dp)) }
+                            } else null,
+                            label = { Text(district, maxLines = 1) },
+                        )
+                    }
+                }
+                Text(
+                    stringResource(R.string.map_filter_court_label),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = scheme.onSurfaceVariant,
+                )
+            }
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {
                     FilterChip(
@@ -479,15 +521,17 @@ private fun CourtFilter(uiState: MapUiState, actions: MapActions) {
 private fun GeoPoint.toLatLng() = LatLng(latitude, longitude)
 
 /**
- * Mapa de Google centrado en Arequipa, con un marcador por losa: verde si
- * tiene partidos próximos, celeste y más tenue si no. Tocar un marcador abre
- * el detalle de la losa.
+ * Mapa de Google centrado en Arequipa, con un pin por losa (verde libre, rojo ocupada).
+ * Al alejar, las losas cercanas se juntan en una pelota blanca con cuántas son; al
+ * acercar se separan. Tocar un pin abre el detalle de la losa.
  */
 @Composable
 private fun CourtsGoogleMap(
     courts: List<Court>,
     matchCountByCourt: Map<String, Int>,
+    occupiedCourtIds: Set<String>,
     selectedCourtId: String?,
+    selectedDistrict: String?,
     showMyLocation: Boolean,
     userLocation: GeoPoint?,
     onCourtClick: (String) -> Unit,
@@ -512,6 +556,18 @@ private fun CourtsGoogleMap(
         }
     }
 
+    // Al elegir un distrito, el mapa se acerca a sus losas; al quitarlo, vuelve a la ciudad.
+    var previousDistrict by remember { mutableStateOf(selectedDistrict) }
+    LaunchedEffect(selectedDistrict, mapLoaded) {
+        if (!mapLoaded) return@LaunchedEffect
+        if (selectedDistrict != null && courts.isNotEmpty()) {
+            cameraPositionState.animateToCourts(courts)
+        } else if (selectedDistrict == null && previousDistrict != null) {
+            cameraPositionState.animate(CameraUpdateFactory.newLatLngZoom(GeoPoint.AREQUIPA.toLatLng(), CITY_ZOOM))
+        }
+        previousDistrict = selectedDistrict
+    }
+
     val description = stringResource(R.string.map_content_description)
     Box(modifier = modifier) {
         GoogleMap(
@@ -528,30 +584,20 @@ private fun CourtsGoogleMap(
             ),
             onMapLoaded = { mapLoaded = true },
         ) {
-            courts.forEach { court ->
-                key(court.id) {
-                    val matchCount = matchCountByCourt[court.id] ?: 0
-                    val markerState = remember(court.latitude, court.longitude) {
-                        MarkerState(LatLng(court.latitude, court.longitude))
-                    }
-                    Marker(
-                        state = markerState,
-                        title = court.name,
-                        snippet = stringResource(R.string.map_marker_snippet, matchCount),
-                        icon = BitmapDescriptorFactory.defaultMarker(
-                            if (court.id == selectedCourtId) BitmapDescriptorFactory.HUE_ORANGE
-                            else if (matchCount > 0) BitmapDescriptorFactory.HUE_GREEN else BitmapDescriptorFactory.HUE_AZURE,
-                        ),
-                        alpha = if (matchCount > 0 || court.id == selectedCourtId) 1f else 0.7f,
-                        zIndex = if (court.id == selectedCourtId) 2f else if (matchCount > 0) 1f else 0f,
-                        onClick = {
-                            onCourtClick(court.id)
-                            true // Sin la ventanita del marcador: se abre la hoja.
-                        },
-                    )
-                }
-            }
+            CourtClusters(
+                courts = courts,
+                occupiedCourtIds = occupiedCourtIds,
+                selectedCourtId = selectedCourtId,
+                cameraPositionState = cameraPositionState,
+                onCourtClick = onCourtClick, // Abre la hoja de la losa.
+                matchCountByCourt = matchCountByCourt,
+            )
         }
+        CourtLegend(
+            Modifier
+                .align(Alignment.TopStart)
+                .padding(12.dp),
+        )
         if (!mapLoaded) {
             Surface(
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
@@ -579,6 +625,7 @@ private fun CourtsGoogleMap(
 private fun CourtsGridFallback(
     courts: List<Court>,
     matchCountByCourt: Map<String, Int>,
+    occupiedCourtIds: Set<String>,
     selectedCourtId: String?,
     onCourtClick: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -616,6 +663,7 @@ private fun CourtsGridFallback(
                     CourtMarker(
                         court = court,
                         matchCount = matchCountByCourt[court.id] ?: 0,
+                        occupied = court.id in occupiedCourtIds,
                         selected = court.id == selectedCourtId,
                         onClick = { onCourtClick(court.id) },
                         // El área táctil (48 dp) se centra en el punto de la losa.
@@ -641,6 +689,7 @@ private fun CourtsGridFallback(
 private fun CourtMarker(
     court: Court,
     matchCount: Int,
+    occupied: Boolean,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -659,12 +708,8 @@ private fun CourtMarker(
         Surface(
             modifier = Modifier.size(dotSize),
             shape = CircleShape,
-            color = if (selected) MaterialTheme.colorScheme.tertiary else if (hasMatches) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-            border = when {
-                selected -> BorderStroke(2.dp, MaterialTheme.colorScheme.onTertiary)
-                hasMatches -> null
-                else -> BorderStroke(2.dp, MaterialTheme.colorScheme.outline)
-            },
+            color = if (occupied) CourtOccupiedColor else CourtFreeColor,
+            border = BorderStroke(2.dp, if (selected) MaterialTheme.colorScheme.tertiary else Color.White),
         ) {}
     }
 }

@@ -175,6 +175,20 @@
     <string name="create_match_invitees">Se invitará a %1$d jugadores</string>
     <string name="create_match_button">Crear partido</string>
     <string name="create_match_error_court">Elige una losa</string>
+    <string name="create_match_error_court_busy">Esta losa ya tiene un partido de %1$s a %2$s. Elige otra hora u otra losa.</string>
+    <string name="court_picker_title">Elegir losa</string>
+    <string name="court_picker_search">Nombre, dirección o distrito</string>
+    <string name="court_picker_clear">Borrar búsqueda</string>
+    <string name="court_picker_choose">Elegir esta losa</string>
+    <string name="court_picker_empty">No hay losas que coincidan con tu búsqueda</string>
+    <plurals name="court_picker_count">
+        <item quantity="one">%1$d losa</item>
+        <item quantity="other">%1$d losas</item>
+    </plurals>
+    <string name="court_picker_busy_now">Ocupada ahora</string>
+    <string name="court_picker_map_full">Ver mapa en pantalla completa</string>
+    <string name="court_picker_map_exit">Salir de pantalla completa</string>
+    <string name="court_picker_map_description">Mapa para elegir la losa</string>
     <string name="create_match_error_date">Elige la fecha</string>
     <string name="create_match_error_time">Elige la hora</string>
     <string name="create_match_error_past">La fecha y hora deben ser futuras</string>
@@ -421,6 +435,11 @@
     <string name="participation_permission">No tienes permiso para cambiar esta participación.</string>
     <string name="match_cancel_title">Cancelar partido</string>
     <string name="match_cancel_explanation">El partido aparecerá como cancelado y ya no se aceptarán solicitudes ni invitaciones.</string>
+    <string name="match_finish_title">Finalizar partido</string>
+    <string name="match_finish_confirm">Finalizar</string>
+    <string name="match_finish_explanation">El partido quedará como jugado: ya podrán evaluarse entre jugadores y el chat quedará solo para leer. No se puede deshacer.</string>
+    <string name="match_finish_hint">El partido ya empezó. Cuando terminen de jugar, finalízalo para poder evaluar a los jugadores.</string>
+    <string name="match_finished_message">Partido finalizado. Ya pueden evaluarse.</string>
     <string name="match_edit_description">Editar descripción</string>
     <string name="match_description_updated">Descripción actualizada.</string>
     <string name="login_reset_password">¿Olvidaste tu contraseña?</string>
@@ -553,4 +572,12 @@
     <string name="chat_delete_text">El mensaje se borrará para todos.</string>
     <string name="chat_message_description">%1$s: %2$s. %3$s</string>
     <string name="chat_message_mine_description">Tú: %1$s. %2$s</string>
+
+    <!-- Mapa: distritos y estado de las losas -->
+    <string name="map_filter_district_label">Distrito</string>
+    <string name="map_filter_court_label">Losa</string>
+    <string name="map_filter_all_districts">Todos</string>
+    <string name="map_legend_free">Libre</string>
+    <string name="map_legend_occupied">Ocupada</string>
+    <string name="map_court_marker_state">%1$s, %2$s, %3$d partidos próximos</string>
 </resources>
