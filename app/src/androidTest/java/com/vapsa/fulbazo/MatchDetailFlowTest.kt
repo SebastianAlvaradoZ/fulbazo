@@ -8,7 +8,6 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -20,7 +19,6 @@ import com.vapsa.fulbazo.domain.repository.MatchRepository
 import com.vapsa.fulbazo.ui.map.MAP_MATCHES_LIST_TAG
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
-import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -121,18 +119,7 @@ class MatchDetailFlowTest {
         waitForText("Serás el anfitrión")
         composeRule.pickCourt(query, courtName)
 
-        val tomorrow = LocalDate.now().plusDays(1)
-        composeRule.onNodeWithText("Fecha").performClick()
-        if (tomorrow.monthValue != LocalDate.now().monthValue) {
-            composeRule.onNodeWithContentDescription("Change to next month").performClick()
-        }
-        // El emulador está en inglés: "Wednesday, November 11, 2026".
-        val day = hasText(" ${tomorrow.dayOfMonth}, ${tomorrow.year}", substring = true) and hasClickAction()
-        composeRule.waitUntil(5_000) { composeRule.onAllNodes(day).fetchSemanticsNodes().isNotEmpty() }
-        composeRule.onAllNodes(day)[0].performClick()
-        composeRule.onNodeWithText("Aceptar").performClick()
-        composeRule.onNodeWithText("Hora").performClick()
-        composeRule.onNodeWithText("Aceptar").performClick()
+        composeRule.pickTomorrowAt("18:00")
 
         composeRule.onNode(hasText("Crear partido") and hasClickAction()).performScrollTo().performClick()
         waitForText("Partidos cercanos")

@@ -63,7 +63,7 @@ class CreateMatchViewModel(
         initialCourtId = initialCourtId,
     )
 
-    private val _uiState = MutableStateFlow(CreateMatchUiState(courtId = initialCourtId))
+    private val _uiState = MutableStateFlow(CreateMatchUiState(courtId = initialCourtId, now = now()))
     val uiState: StateFlow<CreateMatchUiState> = _uiState.asStateFlow()
 
     init {
@@ -77,11 +77,21 @@ class CreateMatchViewModel(
                 matchRepository.observeMatches(),
             ) { courts, players, friendIds, groups, matches ->
                 _uiState.update { state ->
+                    // La losa inicial (por ejemplo, "Crear partido aquí") debe existir.
+                    val courtId = state.courtId?.takeIf { id -> courts.any { it.id == id } }
+                    // Al abrir se propone la próxima hora libre para no empezar en blanco.
+                    val proposed = if (state.date == null && state.time == null) {
+                        defaultStart(now(), matches, courtId)
+                    } else {
+                        null
+                    }
                     state.copy(
                         isLoading = false,
                         courts = courts,
-                        // La losa inicial (por ejemplo, "Crear partido aquí") debe existir.
-                        courtId = state.courtId?.takeIf { id -> courts.any { it.id == id } },
+                        courtId = courtId,
+                        date = proposed?.toLocalDate() ?: state.date,
+                        time = proposed?.toLocalTime() ?: state.time,
+                        now = now(),
                         friends = friendIds.mapNotNull { players[it] }.sortedBy { it.nickname.lowercase() },
                         groups = groups,
                         matches = matches,
@@ -197,7 +207,7 @@ class CreateMatchViewModel(
     }
 
     private fun updateForm(transform: CreateMatchUiState.() -> CreateMatchUiState) {
-        _uiState.update { it.transform().copy(saveFailed = false) }
+        _uiState.update { it.transform().copy(saveFailed = false, now = now()) }
     }
 
     /** Hilt crea el ViewModel con el [initialCourtId] que recibe la pantalla. */

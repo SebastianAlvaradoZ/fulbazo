@@ -193,7 +193,22 @@
     <string name="court_picker_map_description">Mapa para elegir la losa</string>
     <string name="create_match_error_date">Elige la fecha</string>
     <string name="create_match_error_time">Elige la hora</string>
-    <string name="create_match_error_past">La fecha y hora deben ser futuras</string>
+    <string name="create_match_error_past">Esa hora ya pasó. Elige una más tarde.</string>
+    <string name="create_match_when_day">¿Qué día?</string>
+    <string name="create_match_when_time">¿A qué hora empieza?</string>
+    <string name="create_match_today">Hoy</string>
+    <string name="create_match_tomorrow">Mañana</string>
+    <string name="create_match_other_date">Otra fecha</string>
+    <string name="create_match_other_time">Otra hora</string>
+    <string name="create_match_other_time_value">Otra hora · %1$s</string>
+    <string name="create_match_summary">%1$s, %2$s – %3$s</string>
+    <string name="create_match_summary_empty">Elige el día y la hora</string>
+    <string name="create_match_duration">Cada partido dura %1$d min</string>
+    <string name="create_match_slot_busy">Losa ocupada</string>
+    <string name="create_match_slot_past">Ya pasó</string>
+    <string name="create_match_busy_legend">Las horas en rojo ya tienen un partido en esta losa.</string>
+    <string name="create_match_choose_date">Elige la fecha</string>
+    <string name="create_match_choose_time">Elige la hora de inicio</string>
     <string name="create_match_error_description">Máximo %1$d caracteres</string>
     <string name="create_match_failed">No se pudo crear el partido. Inténtalo de nuevo</string>
 
@@ -386,6 +401,15 @@
     <string name="teams_b">Equipo B</string>
     <string name="teams_goalkeeper_member">%1$s (arquero)</string>
     <string name="teams_regenerate">Volver a armar</string>
+    <string name="teams_share">Compartir con los jugadores</string>
+    <string name="teams_shared_done">Compartidos: todos los jugadores ya los ven.</string>
+    <string name="teams_share_failed">No se pudieron compartir. Inténtalo de nuevo.</string>
+    <string name="shared_teams_title">Equipos del partido</string>
+    <string name="shared_teams_your_team">Tu equipo: %1$s</string>
+    <string name="shared_teams_you">%1$s (tú)</string>
+    <string name="shared_teams_side_a">A</string>
+    <string name="shared_teams_side_b">B</string>
+    <string name="shared_teams_not_in">Aún no estás en ningún equipo: el anfitrión puede volver a armarlos.</string>
 
     <!-- Losas sin conexión -->
     <string name="map_courts_offline">Puedes consultar las losas disponibles en el teléfono mientras recuperas la conexión.</string>
@@ -446,6 +470,13 @@
     <string name="match_finish_explanation">El partido quedará como jugado: ya podrán evaluarse entre jugadores y el chat quedará solo para leer. No se puede deshacer.</string>
     <string name="match_finish_hint">El partido ya empezó. Cuando terminen de jugar, finalízalo para poder evaluar a los jugadores.</string>
     <string name="match_finished_message">Partido finalizado. Ya pueden evaluarse.</string>
+    <string name="match_start_now">Iniciar partido ahora</string>
+    <string name="match_start_now_hint">¿Ya están todos en la cancha? Puedes empezar sin esperar la hora.</string>
+    <string name="match_start_now_title">¿Iniciar el partido ahora?</string>
+    <string name="match_start_now_explanation">Estaba programado para las %1$s. Empezará ahora: ya no se aceptarán solicitudes y podrás finalizarlo cuando terminen de jugar.</string>
+    <string name="match_start_now_confirm">Iniciar</string>
+    <string name="match_started_message">¡Partido iniciado! Finalízalo cuando terminen de jugar.</string>
+    <string name="match_started_early">Empezó a las %1$s, antes de lo programado (%2$s).</string>
     <string name="match_edit_description">Editar descripción</string>
     <string name="match_description_updated">Descripción actualizada.</string>
     <string name="login_reset_password">¿Olvidaste tu contraseña?</string>
@@ -601,6 +632,8 @@
     <string name="map_filter_district_label">Distrito</string>
     <string name="map_filter_court_label">Losa</string>
     <string name="map_filter_all_districts">Todos</string>
+    <string name="map_filter_court_search">Escribe para buscar una losa</string>
+    <string name="map_filter_no_results">Ninguna losa coincide</string>
     <string name="map_legend_free">Libre</string>
     <string name="map_legend_occupied">Ocupada</string>
     <string name="map_court_marker_state">%1$s, %2$s, %3$d partidos próximos</string>

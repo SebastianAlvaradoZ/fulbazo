@@ -19,7 +19,6 @@ import com.vapsa.fulbazo.domain.repository.InvitationRepository
 import com.vapsa.fulbazo.ui.map.MAP_MATCHES_LIST_TAG
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
-import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
@@ -91,21 +90,7 @@ class SocialFlowTest {
 
         composeRule.pickCourt(query = "sachaca", courtName = "Losa Deportiva Sachaca")
 
-        // Mañana; si cae en el mes siguiente, avanza el calendario.
-        val tomorrow = LocalDate.now().plusDays(1)
-        composeRule.onNodeWithText("Fecha").performClick()
-        if (tomorrow.monthValue != LocalDate.now().monthValue) {
-            composeRule.onNodeWithContentDescription("Change to next month").performClick()
-        }
-        // Cada día se describe con la fecha completa, p. ej. "Wednesday, November 11, 2026"
-        // (el emulador está en inglés).
-        val day = hasText(" ${tomorrow.dayOfMonth}, ${tomorrow.year}", substring = true) and hasClickAction()
-        composeRule.waitUntil(5_000) { composeRule.onAllNodes(day).fetchSemanticsNodes().isNotEmpty() }
-        composeRule.onAllNodes(day)[0].performClick()
-        composeRule.onNodeWithText("Aceptar").performClick()
-
-        composeRule.onNodeWithText("Hora").performClick()
-        composeRule.onNodeWithText("Aceptar").performClick() // 18:00 por defecto
+        composeRule.pickTomorrowAt("18:00")
 
         composeRule.onNodeWithText("carlitos10").performScrollTo().performClick()
         waitForText("Se invitará a 1 jugadores")

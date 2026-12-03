@@ -4,10 +4,10 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -61,21 +61,6 @@ class CourtPickerFlowTest {
         waitForText("Serás el anfitrión")
     }
 
-    /** Mañana a las 18:00 (la hora que propone el reloj). */
-    private fun pickTomorrowAt6pm() {
-        val tomorrow = LocalDate.now().plusDays(1)
-        composeRule.onNodeWithText("Fecha").performClick()
-        if (tomorrow.monthValue != LocalDate.now().monthValue) {
-            composeRule.onNodeWithContentDescription("Change to next month").performClick()
-        }
-        val day = hasText(" ${tomorrow.dayOfMonth}, ${tomorrow.year}", substring = true) and hasClickAction()
-        composeRule.waitUntil(5_000) { composeRule.onAllNodes(day).fetchSemanticsNodes().isNotEmpty() }
-        composeRule.onAllNodes(day)[0].performClick()
-        composeRule.onNodeWithText("Aceptar").performClick()
-        composeRule.onNodeWithText("Hora").performClick()
-        composeRule.onNodeWithText("Aceptar").performClick()
-    }
-
     @Test
     fun districtFilter_narrowsTheList_andChoosingFillsTheField() {
         openCreateMatch()
@@ -100,10 +85,13 @@ class CourtPickerFlowTest {
             ).getOrThrow()
         }
         openCreateMatch()
+        composeRule.pickTomorrowAt("18:00")
         composeRule.pickCourt(query = "sachaca", courtName = "Losa Deportiva Sachaca")
-        pickTomorrowAt6pm()
 
         waitForText("Esta losa ya tiene un partido de 6:00")
+        // En la grilla, las 18:00 quedan en rojo y no se pueden tocar.
+        composeRule.onNode(hasText("18:00") and hasStateDescription("Losa ocupada")).performScrollTo().assertIsNotEnabled()
+        waitForText("Las horas en rojo ya tienen un partido en esta losa.")
         val create = hasText("Crear partido") and hasClickAction()
         composeRule.onNode(create).performScrollTo().assertIsNotEnabled()
 

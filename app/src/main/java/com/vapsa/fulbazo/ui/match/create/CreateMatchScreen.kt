@@ -57,9 +57,7 @@ import com.vapsa.fulbazo.R
 import com.vapsa.fulbazo.ui.components.BackButton
 import com.vapsa.fulbazo.domain.model.MatchLevel
 import com.vapsa.fulbazo.domain.model.NewMatch
-import com.vapsa.fulbazo.ui.components.DateField
 import com.vapsa.fulbazo.ui.components.LoadingState
-import com.vapsa.fulbazo.ui.components.TimeField
 import com.vapsa.fulbazo.ui.match.labelRes
 import java.time.LocalDate
 import java.time.LocalTime
@@ -182,7 +180,6 @@ fun CreateMatchScreen(
         }
         val enabled = !uiState.isSaving
         val errors = uiState.errors
-        val today = LocalDate.now()
 
         Column(
             modifier = Modifier
@@ -208,35 +205,19 @@ fun CreateMatchScreen(
                     enabled = enabled,
                 )
 
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    DateField(
-                        value = uiState.date,
-                        onValueChange = actions.onDateChange,
-                        label = stringResource(R.string.create_match_date),
-                        error = when {
-                            CreateMatchError.DATE_REQUIRED in errors -> stringResource(R.string.create_match_error_date)
-                            CreateMatchError.DATE_IN_PAST in errors -> stringResource(R.string.create_match_error_past)
-                            else -> null
-                        },
-                        enabled = enabled,
-                        minDate = today,
-                        maxDate = today.plusDays(MAX_DAYS_AHEAD),
-                        initialDisplayedDate = today,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TimeField(
-                        value = uiState.time,
-                        onValueChange = actions.onTimeChange,
-                        label = stringResource(R.string.create_match_time),
-                        error = if (CreateMatchError.TIME_REQUIRED in errors) {
-                            stringResource(R.string.create_match_error_time)
-                        } else {
-                            null
-                        },
-                        enabled = enabled,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                MatchWhenPicker(
+                    uiState = uiState,
+                    onDateChange = actions.onDateChange,
+                    onTimeChange = actions.onTimeChange,
+                    enabled = enabled,
+                    maxDate = uiState.now.toLocalDate().plusDays(MAX_DAYS_AHEAD),
+                    pastError = when {
+                        CreateMatchError.DATE_REQUIRED in errors -> stringResource(R.string.create_match_error_date)
+                        CreateMatchError.TIME_REQUIRED in errors -> stringResource(R.string.create_match_error_time)
+                        uiState.isInPast || CreateMatchError.DATE_IN_PAST in errors -> stringResource(R.string.create_match_error_past)
+                        else -> null
+                    },
+                )
                 // La losa ya tiene un partido que se cruza con este horario.
                 uiState.courtConflict?.let { conflict ->
                     Text(
@@ -325,7 +306,7 @@ fun CreateMatchScreen(
             Spacer(Modifier.height(8.dp))
             Button(
                 onClick = actions.onCreate,
-                enabled = enabled && uiState.courtConflict == null,
+                enabled = enabled && uiState.courtConflict == null && !uiState.isInPast,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),

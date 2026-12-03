@@ -49,7 +49,19 @@ data class CreateMatchUiState(
     val isSaving: Boolean = false,
     val saveFailed: Boolean = false,
     val createdMatchId: String? = null,
+    /** Hora actual, para saber qué horas de hoy ya pasaron. */
+    val now: LocalDateTime = LocalDateTime.now(),
 ) {
+    /** Atajos de días: hoy, mañana y los 5 siguientes. */
+    val quickDays: List<LocalDate> get() = quickDays(now.toLocalDate())
+
+    /** La fecha y hora elegidas ya pasaron. */
+    val isInPast: Boolean get() = startDateTime?.let { !it.isAfter(now) } ?: false
+
+    /** Si se puede elegir [time] en el día elegido y la losa elegida. */
+    fun timeStatus(time: LocalTime): TimeSlotStatus =
+        date?.let { timeSlotStatus(it, time, now, matches, courtId) } ?: TimeSlotStatus.AVAILABLE
+
     val selectedCourt: Court? get() = courts.firstOrNull { it.id == courtId }
 
     /** Inicio del partido, cuando ya se eligieron fecha y hora. */

@@ -208,20 +208,53 @@ class CreateMatchViewModelTest {
     }
 
     @Test
-    fun emptyForm_showsRequiredErrors() = runTest {
+    fun emptyForm_onlyAsksForTheCourt_becauseTheScheduleIsProposed() = runTest {
         val viewModel = viewModel()
         advanceUntilIdle()
 
         viewModel.createMatch()
 
-        assertEquals(
-            setOf(
-                CreateMatchError.COURT_REQUIRED,
-                CreateMatchError.DATE_REQUIRED,
-                CreateMatchError.TIME_REQUIRED,
-            ),
-            viewModel.uiState.value.errors,
-        )
+        assertEquals(setOf(CreateMatchError.COURT_REQUIRED), viewModel.uiState.value.errors)
+    }
+
+    @Test
+    fun opening_proposesTheNextFreeHour_today() = runTest {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        // Son las 12:00: se propone la 1:00 p. m. del mismo día.
+        assertEquals(LocalDate.of(2026, 11, 10), viewModel.uiState.value.date)
+        assertEquals(LocalTime.of(13, 0), viewModel.uiState.value.time)
+    }
+
+    @Test
+    fun pastHourToday_isMarked_andChangingTheDayFreesIt() = runTest {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        viewModel.onDateChange(LocalDate.of(2026, 11, 10))
+        viewModel.onTimeChange(LocalTime.of(9, 0))
+        val state = viewModel.uiState.value
+        assertTrue(state.isInPast)
+        assertEquals(TimeSlotStatus.PAST, state.timeStatus(LocalTime.of(9, 0)))
+        assertEquals(TimeSlotStatus.AVAILABLE, state.timeStatus(LocalTime.of(18, 0)))
+
+        viewModel.onDateChange(LocalDate.of(2026, 11, 11))
+        assertEquals(false, viewModel.uiState.value.isInPast)
+    }
+
+    @Test
+    fun busyHours_followTheChosenCourt() = runTest {
+        caymaMatchAt7pm()
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        viewModel.onDateChange(LocalDate.of(2026, 11, 12))
+        // Sin losa todavía no hay choques.
+        assertEquals(TimeSlotStatus.AVAILABLE, viewModel.uiState.value.timeStatus(LocalTime.of(19, 0)))
+
+        viewModel.onCourtSelected("losa-cayma")
+        val state = viewModel.uiState.value
+        assertEquals(TimeSlotStatus.BUSY, state.timeStatus(LocalTime.of(18, 0)))
+        assertEquals(TimeSlotStatus.BUSY, state.timeStatus(LocalTime.of(20, 0)))
+        assertEquals(TimeSlotStatus.AVAILABLE, state.timeStatus(LocalTime.of(21, 0)))
     }
 
     @Test
