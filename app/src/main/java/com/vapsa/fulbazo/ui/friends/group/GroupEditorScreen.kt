@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vapsa.fulbazo.R
+import com.vapsa.fulbazo.ui.components.BackButton
 import com.vapsa.fulbazo.domain.model.FriendGroup
 import com.vapsa.fulbazo.ui.components.EmptyState
 import com.vapsa.fulbazo.ui.components.FormTextField
@@ -112,9 +113,7 @@ fun GroupEditorScreen(
                     Text(stringResource(if (uiState.isNew) R.string.group_new_title else R.string.group_edit_title))
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back))
-                    }
+                    BackButton(onClick = onBack)
                 },
                 actions = {
                     if (!uiState.isNew) {

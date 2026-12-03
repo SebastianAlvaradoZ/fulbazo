@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vapsa.fulbazo.R
+import com.vapsa.fulbazo.ui.components.CircleIconButton
 import com.vapsa.fulbazo.domain.model.FieldSkill
 import com.vapsa.fulbazo.domain.model.Foot
 import com.vapsa.fulbazo.domain.model.GoalkeeperSkill
@@ -119,12 +120,11 @@ fun MyStatsScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.stats_title)) },
                 navigationIcon = {
-                    IconButton(onClick = actions.onBack) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.auth_back),
-                        )
-                    }
+                    CircleIconButton(
+                        painter = painterResource(R.drawable.ic_arrow_back),
+                        contentDescription = stringResource(R.string.auth_back),
+                        onClick = actions.onBack,
+                    )
                 },
             )
         },

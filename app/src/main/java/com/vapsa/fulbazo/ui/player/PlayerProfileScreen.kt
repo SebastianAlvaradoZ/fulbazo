@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vapsa.fulbazo.R
+import com.vapsa.fulbazo.ui.components.BackButton
 import com.vapsa.fulbazo.domain.model.CommunityRatings
 import com.vapsa.fulbazo.domain.model.PlayerRelation
 import com.vapsa.fulbazo.domain.model.SkillScale
@@ -145,9 +146,7 @@ fun PlayerProfileScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.player_title)) },
                 navigationIcon = {
-                    IconButton(onClick = actions.onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back))
-                    }
+                    BackButton(onClick = actions.onBack, onBrand = true)
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Color.Transparent,

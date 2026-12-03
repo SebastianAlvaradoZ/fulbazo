@@ -65,6 +65,16 @@ import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.vapsa.fulbazo.R
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.NavigationBarItemDefaults
+import com.vapsa.fulbazo.ui.components.CircleIconButton
+import com.vapsa.fulbazo.ui.components.cardBorder
+import com.vapsa.fulbazo.ui.theme.isDarkSurface
 import com.vapsa.fulbazo.ui.invitations.InvitationBadgeViewModel
 import com.vapsa.fulbazo.ui.messages.MessagesBadgeViewModel
 import com.vapsa.fulbazo.ui.navigation.AppNavHost
@@ -184,9 +194,18 @@ private fun FulbazoContent(
                         titleContentColor = OnBrand,
                         actionIconContentColor = OnBrand,
                     ),
-                    modifier = Modifier.background(brandGradient()),
+                    // Degradado de la marca con la parte de abajo redondeada (en Perfil
+                    // sigue la portada verde, que ya se redondea más abajo).
+                    modifier = Modifier
+                        .clip(if (currentTopLevel == TopLevelDestination.PROFILE) RectangleShape else TopBarShape)
+                        .background(brandGradient()),
                     actions = {
-                        IconButton(onClick = { navController.navigate(AppRoutes.MESSAGES) }) {
+                        CircleIconButton(
+                            painter = painterResource(R.drawable.ic_chat),
+                            contentDescription = null,
+                            onClick = { navController.navigate(AppRoutes.MESSAGES) },
+                            onBrand = true,
+                        ) {
                             BadgedBox(
                                 badge = {
                                     androidx.compose.animation.AnimatedVisibility(
@@ -201,10 +220,17 @@ private fun FulbazoContent(
                                 Icon(
                                     painter = painterResource(R.drawable.ic_chat),
                                     contentDescription = stringResource(R.string.messages_open),
+                                    modifier = Modifier.size(22.dp),
                                 )
                             }
                         }
-                        IconButton(onClick = { navController.navigate(AppRoutes.INVITATIONS) }) {
+                        Spacer(Modifier.width(8.dp))
+                        CircleIconButton(
+                            painter = painterResource(R.drawable.ic_notifications),
+                            contentDescription = null,
+                            onClick = { navController.navigate(AppRoutes.INVITATIONS) },
+                            onBrand = true,
+                        ) {
                             BadgedBox(
                                 badge = {
                                     // El contador aparece con una pequeña animación de escala.
@@ -221,9 +247,11 @@ private fun FulbazoContent(
                                 Icon(
                                     painter = painterResource(R.drawable.ic_notifications),
                                     contentDescription = stringResource(R.string.invitations_open),
+                                    modifier = Modifier.size(22.dp),
                                 )
                             }
                         }
+                        Spacer(Modifier.width(12.dp))
                     },
                 )
             }
@@ -231,9 +259,10 @@ private fun FulbazoContent(
         bottomBar = {
             // Login y Registro se muestran sin las barras principales.
             if (currentTopLevel != null) {
-                NavigationBar {
+                FloatingNavigationBar {
                     TopLevelDestination.entries.forEach { destination ->
                         NavigationBarItem(
+                            colors = floatingNavItemColors(),
                             selected = destination == currentTopLevel,
                             onClick = {
                                 navController.navigate(destination.route) {
@@ -270,6 +299,48 @@ private fun FulbazoContent(
         }
     }
 }
+
+private val TopBarShape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
+
+/**
+ * Barra de navegación flotante: una píldora con esquinas de 32 dp separada de los
+ * bordes, con sombra en claro y un filo verde en oscuro.
+ */
+@Composable
+private fun FloatingNavigationBar(content: @Composable RowScope.() -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val dark = isDarkSurface()
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 10.dp),
+    ) {
+        Surface(
+            shape = RoundedCornerShape(32.dp),
+            color = if (dark) scheme.surfaceContainerHigh else scheme.surfaceContainerLowest,
+            shadowElevation = if (dark) 0.dp else 10.dp,
+            border = cardBorder(),
+        ) {
+            NavigationBar(
+                containerColor = Color.Transparent,
+                tonalElevation = 0.dp,
+                windowInsets = WindowInsets(0, 0, 0, 0),
+                modifier = Modifier.height(72.dp),
+                content = content,
+            )
+        }
+    }
+}
+
+@Composable
+private fun floatingNavItemColors() = NavigationBarItemDefaults.colors(
+    selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+    selectedTextColor = MaterialTheme.colorScheme.primary,
+    indicatorColor = MaterialTheme.colorScheme.primary,
+    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+)
 
 /** Cambia el color de los íconos de la barra de estado (hora, batería…). */
 @Composable

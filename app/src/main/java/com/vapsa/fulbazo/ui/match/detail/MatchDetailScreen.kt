@@ -64,6 +64,7 @@ import java.time.ZoneId
 import com.vapsa.fulbazo.ui.components.DateField
 import com.vapsa.fulbazo.ui.components.TimeField
 import com.vapsa.fulbazo.R
+import com.vapsa.fulbazo.ui.components.BackButton
 import com.vapsa.fulbazo.domain.model.PlayerSummary
 import com.vapsa.fulbazo.ui.components.EmptyState
 import com.vapsa.fulbazo.ui.components.ErrorState
@@ -274,9 +275,7 @@ fun MatchDetailScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.match_detail_title)) },
                 navigationIcon = {
-                    IconButton(onClick = actions.onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back))
-                    }
+                    BackButton(onClick = actions.onBack, onBrand = true)
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Color.Transparent,

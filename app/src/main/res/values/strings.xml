@@ -237,6 +237,7 @@
     <string name="invitations_empty">No tienes invitaciones por ahora</string>
     <string name="invitations_load_error">No se pudieron cargar tus invitaciones</string>
     <string name="invitations_from">%1$s te invitó a un partido</string>
+    <string name="invitations_swipe_hint">Desliza la tarjeta a la derecha para aceptar o a la izquierda para rechazar.</string>
     <string name="invitations_accepted">Aceptaste</string>
     <string name="invitations_declined">Rechazaste</string>
     <string name="invitations_match_gone">El partido ya no existe</string>

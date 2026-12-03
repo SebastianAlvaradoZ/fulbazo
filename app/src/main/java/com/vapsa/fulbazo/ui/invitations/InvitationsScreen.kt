@@ -39,6 +39,15 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vapsa.fulbazo.R
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.clip
+import com.vapsa.fulbazo.ui.components.BackButton
 import com.vapsa.fulbazo.domain.model.InvitationStatus
 import com.vapsa.fulbazo.ui.components.EmptyState
 import com.vapsa.fulbazo.ui.components.ErrorState
@@ -98,9 +107,7 @@ fun InvitationsScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.invitations_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back))
-                    }
+                    BackButton(onClick = onBack)
                 },
             )
         },
@@ -142,8 +149,26 @@ fun InvitationsScreen(
                     }
                     if (uiState.pending.isNotEmpty()) {
                         item { SectionTitle(stringResource(R.string.invitations_pending)) }
+                        item {
+                            Text(
+                                stringResource(R.string.invitations_swipe_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                         items(uiState.pending, key = { it.invitationId }) { item ->
-                            InvitationCard(item, item.invitationId in uiState.busyIds, onRespond, Modifier.animateItem())
+                            val busy = item.invitationId in uiState.busyIds
+                            if (item.match == null || busy) {
+                                InvitationCard(item, busy, onRespond, Modifier.animateItem())
+                            } else {
+                                SwipeToRespond(
+                                    onAccept = { onRespond(item.invitationId, true) },
+                                    onDecline = { onRespond(item.invitationId, false) },
+                                    modifier = Modifier.animateItem(),
+                                ) {
+                                    InvitationCard(item, busy, onRespond)
+                                }
+                            }
                         }
                     }
                     if (uiState.answered.isNotEmpty()) {
@@ -156,6 +181,54 @@ fun InvitationsScreen(
             }
         }
     }
+}
+
+/**
+ * Tarjeta deslizable: a la derecha acepta y a la izquierda rechaza. Los botones
+ * siguen ahí para quien prefiera tocar (y para los lectores de pantalla).
+ */
+@Composable
+private fun SwipeToRespond(
+    onAccept: () -> Unit,
+    onDecline: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val state = rememberSwipeToDismissBoxState()
+    val scope = rememberCoroutineScope()
+    SwipeToDismissBox(
+        state = state,
+        modifier = modifier,
+        onDismiss = { direction ->
+            when (direction) {
+                SwipeToDismissBoxValue.StartToEnd -> onAccept()
+                SwipeToDismissBoxValue.EndToStart -> onDecline()
+                SwipeToDismissBoxValue.Settled -> Unit
+            }
+            // Vuelve a su lugar; la invitación pasa sola a "Respondidas".
+            scope.launch { state.snapTo(SwipeToDismissBoxValue.Settled) }
+        },
+        backgroundContent = {
+            val accepting = state.dismissDirection == SwipeToDismissBoxValue.StartToEnd
+            val scheme = MaterialTheme.colorScheme
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .padding(top = 36.dp)
+                    .clip(MaterialTheme.shapes.large)
+                    .background(if (accepting) scheme.primary else scheme.error)
+                    .padding(horizontal = 24.dp),
+                contentAlignment = if (accepting) Alignment.CenterStart else Alignment.CenterEnd,
+            ) {
+                Text(
+                    stringResource(if (accepting) R.string.action_accept else R.string.action_decline),
+                    color = if (accepting) scheme.onPrimary else scheme.onError,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        },
+    ) { content() }
 }
 
 @Composable

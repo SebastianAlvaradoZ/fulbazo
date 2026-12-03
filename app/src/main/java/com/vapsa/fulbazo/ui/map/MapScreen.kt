@@ -81,6 +81,8 @@ import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.rememberCameraPositionState
 import com.vapsa.fulbazo.R
+import androidx.compose.material3.FloatingActionButtonDefaults
+import com.vapsa.fulbazo.ui.theme.glow
 import com.vapsa.fulbazo.domain.model.Court
 import com.vapsa.fulbazo.domain.model.GeoPoint
 import com.vapsa.fulbazo.domain.repository.CourtSyncStatus
@@ -266,12 +268,15 @@ fun MapScreen(
             onClick = actions.onCreateMatch,
             icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
             text = { Text(stringResource(R.string.map_create_match)) },
-            // Acento naranja de la marca para la acción principal.
-            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+            // Píldora verde con un brillo suave: la acción principal de la app.
+            shape = CircleShape,
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(16.dp),
+                .padding(16.dp)
+                .glow(MaterialTheme.colorScheme.primary, radius = 16.dp, cornerRadius = 28.dp, alpha = 0.5f),
         )
     }
 }
@@ -576,7 +581,7 @@ private fun CourtsGoogleMap(
                 .testTag(GOOGLE_MAP_TAG)
                 .semantics { contentDescription = description },
             cameraPositionState = cameraPositionState,
-            properties = MapProperties(isMyLocationEnabled = showMyLocation),
+            properties = MapProperties(isMyLocationEnabled = showMyLocation, mapStyleOptions = rememberCourtMapStyle()),
             uiSettings = MapUiSettings(
                 myLocationButtonEnabled = showMyLocation,
                 mapToolbarEnabled = false,

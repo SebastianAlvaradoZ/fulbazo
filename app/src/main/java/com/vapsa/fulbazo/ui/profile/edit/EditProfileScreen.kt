@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vapsa.fulbazo.R
+import com.vapsa.fulbazo.ui.components.BackButton
 import com.vapsa.fulbazo.domain.model.ArequipaDistricts
 import com.vapsa.fulbazo.ui.auth.message
 import com.vapsa.fulbazo.ui.components.AnimatedErrorBanner
@@ -102,9 +103,7 @@ fun EditProfileScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.edit_profile_title)) },
                 navigationIcon = {
-                    IconButton(onClick = actions.onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back))
-                    }
+                    BackButton(onClick = actions.onBack)
                 },
             )
         },

@@ -1,6 +1,8 @@
 package com.vapsa.fulbazo.ui.map
 
 import android.content.Context
+import com.google.android.gms.maps.model.MapStyleOptions
+import com.vapsa.fulbazo.ui.theme.isDarkSurface
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -289,4 +291,12 @@ private fun LegendItem(color: Color, label: String) {
         Box(Modifier.size(10.dp).background(color, CircleShape))
         Text(label, style = MaterialTheme.typography.labelMedium)
     }
+}
+
+/** Estilo oscuro del mapa (verde casi negro) cuando la app está en modo oscuro. */
+@Composable
+fun rememberCourtMapStyle(): MapStyleOptions? {
+    val context = LocalContext.current
+    val dark = isDarkSurface()
+    return remember(dark) { if (dark) MapStyleOptions.loadRawResourceStyle(context, R.raw.map_dark) else null }
 }

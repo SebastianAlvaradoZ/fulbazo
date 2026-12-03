@@ -26,7 +26,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -49,6 +48,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vapsa.fulbazo.R
+import com.vapsa.fulbazo.ui.components.FulbazoBottomSheet
+import com.vapsa.fulbazo.ui.components.BackButton
 import com.vapsa.fulbazo.domain.model.FieldSkill
 import com.vapsa.fulbazo.domain.model.GoalkeeperSkill
 import com.vapsa.fulbazo.domain.model.MatchRole
@@ -126,9 +127,7 @@ fun RatePlayersScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.rate_title)) },
                 navigationIcon = {
-                    IconButton(onClick = actions.onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back))
-                    }
+                    BackButton(onClick = actions.onBack)
                 },
             )
         },
@@ -208,7 +207,7 @@ private fun TeammateRow(teammate: TeammateItem, onRate: () -> Unit) {
 @Composable
 private fun RatingSheet(draft: RatingDraft, isSaving: Boolean, actions: RatePlayersActions) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = actions.onDismissRating, sheetState = sheetState) {
+    FulbazoBottomSheet(onDismissRequest = actions.onDismissRating, sheetState = sheetState) {
         Column(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())

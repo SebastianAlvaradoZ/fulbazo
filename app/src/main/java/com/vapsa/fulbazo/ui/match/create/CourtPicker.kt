@@ -60,6 +60,9 @@ import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.rememberCameraPositionState
 import com.vapsa.fulbazo.R
+import com.google.maps.android.compose.MapProperties
+import com.vapsa.fulbazo.ui.map.rememberCourtMapStyle
+import com.vapsa.fulbazo.ui.components.BackButton
 import com.vapsa.fulbazo.domain.model.Court
 import com.vapsa.fulbazo.domain.model.GeoPoint
 import com.vapsa.fulbazo.domain.model.Match
@@ -182,9 +185,7 @@ fun CourtPickerDialog(
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Row(verticalAlignment = Alignment.Top) {
-                                    IconButton(onClick = { fullscreenMap = false }, modifier = Modifier.padding(top = 8.dp)) {
-                                        Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back))
-                                    }
+                                    BackButton(onClick = { fullscreenMap = false }, modifier = Modifier.padding(top = 8.dp))
                                     PickerFilters(
                                         uiState,
                                         onQueryChange,
@@ -337,6 +338,7 @@ private fun PickerMap(
             .fillMaxSize()
             .semantics { contentDescription = description },
         cameraPositionState = cameraPositionState,
+        properties = MapProperties(mapStyleOptions = rememberCourtMapStyle()),
         uiSettings = MapUiSettings(mapToolbarEnabled = false, zoomControlsEnabled = false, myLocationButtonEnabled = false),
         onMapLoaded = { mapLoaded = true },
     ) {

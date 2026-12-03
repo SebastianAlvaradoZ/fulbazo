@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vapsa.fulbazo.R
+import com.vapsa.fulbazo.ui.components.CircleIconButton
 import com.vapsa.fulbazo.domain.model.ArequipaDistricts
 import com.vapsa.fulbazo.domain.validation.UserValidator
 import com.vapsa.fulbazo.ui.auth.message
@@ -149,12 +150,12 @@ fun RegisterScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.register_title)) },
                 navigationIcon = {
-                    IconButton(onClick = actions.onBackClick, enabled = enabled) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.auth_back),
-                        )
-                    }
+                    CircleIconButton(
+                        painter = painterResource(R.drawable.ic_arrow_back),
+                        contentDescription = stringResource(R.string.auth_back),
+                        onClick = actions.onBackClick,
+                        enabled = enabled,
+                    )
                 },
             )
         },
