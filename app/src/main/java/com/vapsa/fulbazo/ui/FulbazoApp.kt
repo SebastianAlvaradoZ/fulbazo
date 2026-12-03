@@ -6,7 +6,15 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -186,7 +194,17 @@ private fun FulbazoContent(
                                 modifier = Modifier.size(32.dp),
                             )
                             Spacer(Modifier.width(10.dp))
-                            Text(stringResource(currentTopLevel.labelRes))
+                            // El título cambia con un fundido y un leve desplazamiento vertical.
+                            AnimatedContent(
+                                targetState = currentTopLevel,
+                                transitionSpec = {
+                                    (fadeIn(tween(220, delayMillis = 60)) + slideInVertically(tween(280)) { it / 3 })
+                                        .togetherWith(fadeOut(tween(120)) + slideOutVertically(tween(200)) { -it / 3 })
+                                },
+                                label = "titulo",
+                            ) { destination ->
+                                Text(stringResource(destination.labelRes))
+                            }
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
@@ -273,9 +291,19 @@ private fun FulbazoContent(
                                 }
                             },
                             icon = {
+                                // El ícono activo crece un poco (la píldora ya se anima sola).
+                                val iconScale by animateFloatAsState(
+                                    targetValue = if (destination == currentTopLevel) 1.12f else 1f,
+                                    animationSpec = spring(dampingRatio = 0.55f, stiffness = 500f),
+                                    label = "escalaIcono",
+                                )
                                 Icon(
                                     painter = painterResource(destination.iconRes),
                                     contentDescription = null,
+                                    modifier = Modifier.graphicsLayer {
+                                        scaleX = iconScale
+                                        scaleY = iconScale
+                                    },
                                 )
                             },
                             label = { Text(stringResource(destination.labelRes)) },
