@@ -15,12 +15,6 @@
 </p>
 
 <p align="center">
-  <img src="capturas/mapa_claro.png" width="220" alt="Mapa de losas y partidos" />
-  <img src="capturas/detalle_partido_claro.png" width="220" alt="Detalle del partido" />
-  <img src="capturas/perfil_jugador_claro.png" width="220" alt="Perfil de un jugador con resumen de IA" />
-</p>
-
-<p align="center">
   🎬 <a href="#-video-de-demostración">Video de demostración</a> ·
   🔗 <a href="https://vitrina.xrlabs.lat/proyectos/fulbazo-app-para-organizar-partidos-de-futbol">Ficha en Vitrina</a> ·
   👥 <a href="#-equipo">Equipo</a>
@@ -81,23 +75,40 @@ Proyecto final del curso de Desarrollo de Aplicaciones Móviles.
   sin servidor propio.
 
 ### Mapa (pantalla principal)
-- **Google Maps** centrado en Arequipa, con un marcador por losa (verde si
-  tiene partidos próximos) y la lista de partidos, filtrable por losa.
+- **Google Maps** centrado en Arequipa, con un marcador por losa y la lista de
+  partidos cercanos.
+- **Color de cada losa:** 🔴 rojo si hay un partido **en juego** ahora mismo,
+  🟠 ámbar si uno **empieza en menos de 1 hora** y 🟢 verde si está libre. Los
+  partidos finalizados o cancelados no ocupan la losa, y los colores se
+  actualizan solos cada minuto. Una leyenda en el mapa explica los colores.
+- **Filtro con menús desplegables** de **Distrito** y **Losa**. En el de losa se
+  puede escribir para buscar (sin importar tildes), y al elegir una el mapa se
+  acerca a ella.
 - Con permiso de ubicación muestra dónde estás y ordena los partidos **del más
   cercano al más lejano** ("a 2.4 km"). Sin permiso explica para qué sirve y
   los ordena por fecha.
-- **Detalle de losa:** dirección, iluminación, próximos partidos y el botón
+- **Detalle de losa:** dirección, iluminación, estado ("En juego hasta las
+  20:30", "Partido a las 19:00" o "Libre ahora"), próximos partidos y el botón
   **"Crear partido aquí"**.
 
 ### Partidos
-- **Crear partido** en un formulario por pasos: losa, fecha, hora, cupos, nivel,
+- **Crear partido** en un formulario por pasos: losa, día y hora, cupos, nivel,
   descripción e invitados (amigos o grupos).
+- **"¿Cuándo?"** se elige tocando: chips con los próximos 7 días ("Hoy",
+  "Mañana", "Sáb 5"…) y una grilla de horas de 07:00 a 22:00. Las horas que ya
+  pasaron salen tachadas y las que chocan con otro partido en la misma losa
+  salen en rojo como "ocupada". Arriba un resumen muestra el horario completo
+  ("Viernes 4 de diciembre, 19:00 – 20:30"). "Otra fecha" y "Otra hora" abren el
+  calendario y el reloj. La app propone sola el próximo horario libre.
 - **Detalle del partido:** jugadores en una grilla de avatares, cupos libres y
   botón fijo para unirse o salir.
 - **Solicitudes para unirse:** el anfitrión acepta o rechaza, sin pasarse de los
   cupos aunque dos personas acepten a la vez.
 - El anfitrión puede **cancelar** y **reprogramar** un partido. Después de
   jugarse, el partido se **cierra** y se pueden calificar los compañeros.
+- **Iniciar partido ahora:** si ya llegaron todos, el anfitrión puede empezar
+  hasta 3 horas antes de lo previsto (pide confirmación). El partido muestra
+  "Empezó a las…" y se puede finalizar desde ese momento.
 - **Mis partidos:** resumen (próximos, solicitudes e historial), actividad de
   la semana y listas de próximos, solicitudes e historial.
 - **Recordatorio** una hora antes de cada partido, aunque la app esté cerrada.
@@ -117,13 +128,18 @@ Proyecto final del curso de Desarrollo de Aplicaciones Móviles.
   detalle. Cada uno puede borrar sus mensajes, de hasta 300 caracteres. Cuando el
   partido se cancela o termina, queda solo para leer. Quien no juega el partido
   no puede verlo.
+- **Mensajes:** bandeja con los chats de tus **grupos** y **chats privados** con
+  tus amigos, con vista previa del último mensaje y contador de no leídos.
 
 ### Estadísticas y comentarios
 - **Mis estadísticas:** pierna buena, posición y autoevaluación del 1 al 5
   (7 habilidades de campo y 5 de arquero).
 - **Evaluar jugadores** después de un partido, como jugador de campo o arquero,
   con un comentario opcional (máx. 200 caracteres). Los comentarios se pueden
-  reportar.
+  reportar. Si sales a la mitad, la evaluación queda como **borrador** y no se
+  pierde.
+- **"Lo que dicen de ti":** en tu perfil ves los comentarios que recibiste y el
+  resumen de IA de cómo te ven tus compañeros.
 - El perfil muestra **"Cómo me veo"** (autoevaluación) y **"Cómo me ven"**
   (promedio de la comunidad, con número de votos).
 
@@ -154,6 +170,9 @@ reales de la app y con estados de carga, error y **Reintentar**:
   en dos equipos parejos según sus estadísticas (un arquero por equipo si hay).
   La respuesta es JSON con esquema y se valida. Si falla, se puede reintentar o
   usar un reparto automático marcado "sin IA".
+- **Equipos compartidos:** el anfitrión toca **"Compartir con los jugadores"** y
+  todos los inscritos ven los equipos en el detalle del partido, con su propio
+  equipo resaltado ("Tu equipo: A").
 - **Seguridad del prompt:** comentarios y apodos van como datos dentro de
   etiquetas (`<comentarios>`, `<jugadores>`), se limpian de caracteres
   especiales y las instrucciones piden ignorarlos como órdenes. Un comentario
@@ -250,10 +269,12 @@ revisan cada lectura y escritura:
 | `apodos/{apodo}` | Reserva del apodo para que no se repita |
 | `partidos/{id}` | Losa, anfitrión, fecha, cupos, nivel, estado y jugadores |
 | `partidos/{id}/mensajes/{id}` | Chat del partido (solo lo leen y escriben sus jugadores) |
+| `partidos/{id}/equipos/actual` | Equipos compartidos por el anfitrión (solo los ven los jugadores) |
 | `solicitudes/{partido}_{usuario}` | Pedido para unirse; solo el anfitrión lo responde |
 | `invitaciones/{partido}_{invitado}` | Invitación a un partido |
 | `solicitudesAmistad/{de}_{para}` y `amistades/{a}_{b}` | Solicitudes y amistades |
-| `grupos/{id}` | Grupos de amigos (solo los ve su dueño) |
+| `grupos/{id}` y `grupos/{id}/mensajes/{id}` | Grupos de amigos y su chat |
+| `chats/{chatId}/mensajes/{id}` | Chat privado entre dos amigos |
 | `estadisticas/{uid}` | Autoevaluación ("Cómo me veo") |
 | `calificaciones/…` y `comentarios/…` | Calificaciones y comentarios entre compañeros |
 | `reportes/…` | Comentarios reportados |
@@ -276,7 +297,11 @@ sin Firebase Storage. Las fechas se guardan con la hora de Perú.
 - Perfiles con portada y puntajes en un anillo de 1 a 5.
 - Pantallas de carga con **esqueletos y efecto shimmer** que imitan la forma del
   contenido, y estados de **vacío y error** con ilustraciones propias.
-- Animaciones de Compose: transiciones entre pantallas, listas animadas y
+- Barra de navegación inferior **flotante**, botones circulares, hojas
+  inferiores y bordes redondeados. El **modo oscuro** es casi negro con brillo
+  verde.
+- Animaciones de Compose: fundido al cambiar de pestaña, deslizamiento al entrar
+  y salir de pantallas, título e íconos de la barra animados, listas animadas y
   números que cambian suavemente.
 - Todos los textos están en `strings.xml`, con plurales.
 
@@ -371,9 +396,9 @@ otra pide unirte a un partido y acepta la solicitud desde la primera.
 
 | Tipo | Cantidad | Qué cubren |
 |---|---|---|
-| Unitarias (JUnit) | 220 | ViewModels, validaciones, repositorios, widget, chat, IA (prompts, parser y reparto sin IA) |
-| Instrumentadas (Compose) | 50 (45 corren siempre) | Flujos completos: registro, login, mapa, partidos, chat, amigos, invitaciones, perfiles, eliminar cuenta y sin conexión |
-| Reglas de Firestore (emulador de Firebase) | 24 | Permisos de partidos, chat, invitaciones, solicitudes, calificaciones, datos privados y eliminar cuenta |
+| Unitarias (JUnit) | 284 | ViewModels, validaciones, repositorios, widget, chats, horarios, colores del mapa, IA (prompts, parser y reparto sin IA) |
+| Instrumentadas (Compose) | 63 (58 corren siempre) | Flujos completos: registro, login, mapa y filtros, crear partido, iniciar y finalizar, equipos compartidos, chats, amigos, invitaciones, perfiles, eliminar cuenta y sin conexión |
+| Reglas de Firestore (emulador de Firebase) | 40 | Permisos de partidos, inicio anticipado, equipos, chats, invitaciones, solicitudes, calificaciones, datos privados y eliminar cuenta |
 
 ```bash
 # Unitarias
@@ -464,7 +489,8 @@ oscuro) y quedan en `/sdcard/Android/media/com.vapsa.fulbazo/capturas/`.
 
 ## 🎬 Video de demostración
 
-▶️ **[Ver en YouTube](#)** _(próximamente)_
+<!-- TODO: reemplazar por el enlace de YouTube cuando el video esté grabado. -->
+▶️ **Video en YouTube: pendiente (TODO, aún no se graba).**
 
 ---
 
