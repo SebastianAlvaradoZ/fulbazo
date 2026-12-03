@@ -21,6 +21,7 @@ import com.vapsa.fulbazo.ui.player.PlayerProfileRoute
 import com.vapsa.fulbazo.ui.profile.ProfileRoute
 import com.vapsa.fulbazo.ui.profile.edit.EditProfileRoute
 import com.vapsa.fulbazo.ui.stats.MyStatsRoute
+import com.vapsa.fulbazo.ui.match.chat.MatchChatRoute
 
 @Composable
 fun AppNavHost(
@@ -126,6 +127,20 @@ fun AppNavHost(
                         AppRoutes.rate(requireNotNull(entry.arguments?.getString(AppRoutes.MATCH_ID_ARG))),
                     )
                 },
+                onOpenChat = {
+                    navController.navigate(
+                        AppRoutes.matchChat(requireNotNull(entry.arguments?.getString(AppRoutes.MATCH_ID_ARG))),
+                    )
+                },
+            )
+        }
+        composable(
+            route = AppRoutes.MATCH_CHAT,
+            arguments = listOf(navArgument(AppRoutes.MATCH_ID_ARG) { type = NavType.StringType }),
+        ) { entry ->
+            MatchChatRoute(
+                matchId = requireNotNull(entry.arguments?.getString(AppRoutes.MATCH_ID_ARG)),
+                onNavigateBack = { navController.popBackStack() },
             )
         }
         composable(

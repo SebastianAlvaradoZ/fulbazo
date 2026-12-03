@@ -21,6 +21,7 @@ object Collections {
     const val PRIVATE_DOC = "datos"
     const val NICKNAMES = "apodos"
     const val MATCHES = "partidos"
+    const val MESSAGES = "mensajes"
     const val JOIN_REQUESTS = "solicitudes"
     const val INVITATIONS = "invitaciones"
     const val FRIEND_REQUESTS = "solicitudesAmistad"

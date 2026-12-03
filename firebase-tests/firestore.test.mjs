@@ -3,7 +3,7 @@ import {
   assertFails, assertSucceeds, initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
-  Timestamp, collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where, writeBatch,
+  Timestamp, addDoc, collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 
 let environment;
@@ -216,4 +216,47 @@ test('otro jugador no puede borrar una invitación ajena', async () => {
 
 test('el anfitrión que elimina su cuenta cancela su partido futuro', async () => {
   await assertSucceeds(updateDoc(doc(signedIn('host'), 'partidos/m1'), { estado: 'CANCELLED' }));
+});
+
+// ------------------------------------------------ Chat del partido
+
+const message = (autorId, texto = 'Llevo pelota') => ({ autorId, texto, enviadoEn: serverTimestamp() });
+
+test('un jugador del partido escribe y lee el chat', async () => {
+  const db = signedIn('host');
+  await assertSucceeds(addDoc(collection(db, 'partidos/m1/mensajes'), message('host')));
+  await assertSucceeds(getDocs(collection(db, 'partidos/m1/mensajes')));
+});
+
+test('quien no juega el partido no lee ni escribe el chat', async () => {
+  const db = signedIn('luis');
+  await assertFails(getDocs(collection(db, 'partidos/m1/mensajes')));
+  await assertFails(addDoc(collection(db, 'partidos/m1/mensajes'), message('luis')));
+});
+
+test('no se escribe a nombre de otro ni más de 300 caracteres', async () => {
+  const db = signedIn('host');
+  await assertFails(addDoc(collection(db, 'partidos/m1/mensajes'), message('ana')));
+  await assertFails(addDoc(collection(db, 'partidos/m1/mensajes'), message('host', 'a'.repeat(301))));
+  await assertFails(addDoc(collection(db, 'partidos/m1/mensajes'), message('host', '')));
+});
+
+test('en un partido cancelado o terminado el chat es solo para leer', async () => {
+  await environment.withSecurityRulesDisabled(async (context) => {
+    await updateDoc(doc(context.firestore(), 'partidos/m1'), { estado: 'CANCELLED' });
+  });
+  await assertFails(addDoc(collection(signedIn('host'), 'partidos/m1/mensajes'), message('host')));
+  // m3 empezó hace más de 90 minutos: ya terminó.
+  const db = signedIn('ana');
+  await assertSucceeds(getDocs(collection(db, 'partidos/m3/mensajes')));
+  await assertFails(addDoc(collection(db, 'partidos/m3/mensajes'), message('ana')));
+});
+
+test('cada uno borra sus mensajes, nadie los edita', async () => {
+  await environment.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'partidos/m2/mensajes/x'), { autorId: 'ana', texto: 'Hola', enviadoEn: Timestamp.now() });
+  });
+  await assertFails(updateDoc(doc(signedIn('ana'), 'partidos/m2/mensajes/x'), { texto: 'Editado' }));
+  await assertFails(deleteDoc(doc(signedIn('host'), 'partidos/m2/mensajes/x')));
+  await assertSucceeds(deleteDoc(doc(signedIn('ana'), 'partidos/m2/mensajes/x')));
 });

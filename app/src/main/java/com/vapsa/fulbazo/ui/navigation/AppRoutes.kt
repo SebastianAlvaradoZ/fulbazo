@@ -25,6 +25,10 @@ object AppRoutes {
 
     fun matchDetail(matchId: String): String = "match_detail/$matchId"
 
+    const val MATCH_CHAT = "match_chat/{$MATCH_ID_ARG}"
+
+    fun matchChat(matchId: String): String = "match_chat/$matchId"
+
     const val RATE = "rate/{$MATCH_ID_ARG}"
 
     fun rate(matchId: String): String = "rate/$matchId"
