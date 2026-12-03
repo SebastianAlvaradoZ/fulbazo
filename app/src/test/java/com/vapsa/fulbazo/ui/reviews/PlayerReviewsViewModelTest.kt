@@ -63,6 +63,27 @@ class PlayerReviewsViewModelTest {
     }
 
     @Test
+    fun ownProfile_showsCommentsLeftByOthers_andTheirSummary() = runTest {
+        listOf("carlos" to "Gran arquero", "maria" to "Siempre puntual", "valeria" to "Mucha garra")
+            .forEach { (author, text) -> commentRepository.saveComment("match-$author", author, "demo", text) }
+        val state = viewModel("demo").uiState.value
+
+        assertEquals(3, state.comments.size)
+        // Los recibió de otros: no son "míos" y se pueden reportar.
+        assertTrue(state.comments.none { it.isMine })
+        assertTrue(state.summary is AiSummaryState.Ready)
+    }
+
+    @Test
+    fun ownProfile_withFewComments_showsNotEnough() = runTest {
+        commentRepository.saveComment("match-1", "carlos", "demo", "Buen pase")
+        val state = viewModel("demo").uiState.value
+
+        assertEquals(1, state.comments.size)
+        assertEquals(AiSummaryState.NotEnough, state.summary)
+    }
+
+    @Test
     fun fewComments_showsNotEnough() = runTest {
         assertEquals(AiSummaryState.NotEnough, viewModel("rodrigo").uiState.value.summary)
     }

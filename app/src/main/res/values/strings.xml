@@ -359,6 +359,9 @@
     <string name="rate_comment_hint">¿Cómo jugó? Lo verán en su perfil.</string>
     <string name="reviews_title">Comentarios (%1$d)</string>
     <string name="reviews_empty">Todavía no le dejaron comentarios.</string>
+    <string name="reviews_own_title">Lo que dicen de ti</string>
+    <string name="reviews_own_empty">Todavía no te dejaron comentarios. Juega partidos y tus compañeros podrán comentarte.</string>
+    <string name="ai_summary_own_not_enough">Necesitas %1$d comentarios para tu resumen de IA.</string>
     <string name="reviews_report">Reportar</string>
     <string name="reviews_reported">Reportado</string>
     <string name="reviews_report_sent">Gracias, revisaremos el comentario.</string>

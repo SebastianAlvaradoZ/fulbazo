@@ -48,6 +48,7 @@ import com.vapsa.fulbazo.ui.components.IconTag
 import com.vapsa.fulbazo.ui.components.ProfileHeader
 import com.vapsa.fulbazo.ui.components.PlayerScorePanel
 import com.vapsa.fulbazo.ui.stats.labelRes
+import com.vapsa.fulbazo.ui.reviews.PlayerReviewsSection
 import com.vapsa.fulbazo.ui.theme.FulbazoTheme
 import com.vapsa.fulbazo.ui.theme.Spacing
 import java.time.LocalDate
@@ -86,6 +87,9 @@ fun ProfileRoute(
         onLogout = viewModel::logout,
         onDeleteAccount = { confirmDeletion = true },
         modifier = modifier,
+        reviewsSection = uiState.user?.id?.let { userId ->
+            { PlayerReviewsSection(userId, isOwnProfile = true) }
+        },
     )
     if (confirmDeletion && !loggedOut) {
         var password by remember { mutableStateOf("") }
@@ -140,6 +144,8 @@ fun ProfileScreen(
     onEditProfile: () -> Unit = {},
     onLogout: () -> Unit = {},
     onDeleteAccount: (() -> Unit)? = null,
+    /** Comentarios recibidos y resumen de IA (fuera de las vistas previas). */
+    reviewsSection: (@Composable () -> Unit)? = null,
 ) {
     var confirmLogout by rememberSaveable { mutableStateOf(false) }
     val user = uiState.user
@@ -170,6 +176,11 @@ fun ProfileScreen(
         ) {
         SelfStatsCard(self)
         CommunityStatsCard(community)
+        reviewsSection?.let { section ->
+            FulbazoCard(modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) { section() }
+            }
+        }
 
         Button(onClick = onEditStats, modifier = Modifier.fillMaxWidth()) {
             Text(

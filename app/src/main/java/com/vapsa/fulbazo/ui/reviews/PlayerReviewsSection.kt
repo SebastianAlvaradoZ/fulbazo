@@ -43,11 +43,16 @@ const val AI_SUMMARY_TAG = "ai_summary"
 
 private val commentDateFormatter = DateTimeFormatter.ofPattern("d 'de' MMM yyyy", Locale.forLanguageTag("es-PE"))
 
-/** Resumen de IA y comentarios de un jugador, para su perfil. */
+/**
+ * Resumen de IA y comentarios de un jugador, para su perfil. Con [isOwnProfile] los
+ * textos le hablan al dueño ("Lo que dicen de ti"); igual puede reportar un comentario
+ * ofensivo que le dejaron.
+ */
 @Composable
 fun PlayerReviewsSection(
     playerId: String,
     modifier: Modifier = Modifier,
+    isOwnProfile: Boolean = false,
     viewModel: PlayerReviewsViewModel = hiltViewModel<PlayerReviewsViewModel, PlayerReviewsViewModel.Factory>(
         key = "reviews-$playerId",
     ) { factory -> factory.create(playerId) },
@@ -56,7 +61,14 @@ fun PlayerReviewsSection(
     ReviewsMessageToast(uiState.message, viewModel::onMessageShown)
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        AiSummaryCard(uiState.summary, onRetry = viewModel::retrySummary)
+        if (isOwnProfile) {
+            Text(
+                stringResource(R.string.reviews_own_title),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        AiSummaryCard(uiState.summary, onRetry = viewModel::retrySummary, isOwnProfile = isOwnProfile)
         Text(
             stringResource(R.string.reviews_title, uiState.comments.size),
             style = MaterialTheme.typography.titleMedium,
@@ -64,7 +76,7 @@ fun PlayerReviewsSection(
         )
         if (!uiState.isLoading && uiState.comments.isEmpty()) {
             Text(
-                stringResource(R.string.reviews_empty),
+                stringResource(if (isOwnProfile) R.string.reviews_own_empty else R.string.reviews_empty),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -99,6 +111,7 @@ fun AiSummaryCard(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
+    isOwnProfile: Boolean = false,
 ) {
     Card(
         modifier = modifier
@@ -124,7 +137,11 @@ fun AiSummaryCard(
                         SkeletonParagraph(lines = 3)
                     }
                     AiSummaryState.NotEnough -> Text(
-                        stringResource(R.string.ai_summary_not_enough, PlayerReviewSummarizer.MIN_COMMENTS),
+                        if (isOwnProfile) {
+                            stringResource(R.string.ai_summary_own_not_enough, PlayerReviewSummarizer.MIN_COMMENTS)
+                        } else {
+                            stringResource(R.string.ai_summary_not_enough, PlayerReviewSummarizer.MIN_COMMENTS)
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     is AiSummaryState.Error -> Row(verticalAlignment = Alignment.CenterVertically) {
