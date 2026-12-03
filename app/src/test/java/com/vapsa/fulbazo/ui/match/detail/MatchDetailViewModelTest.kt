@@ -196,4 +196,51 @@ class MatchDetailViewModelTest {
 
         assertTrue(matchRepository.finishMatch(matchId, "demo").isFailure)
     }
+
+    @Test
+    fun host_startsTheMatchEarly_andCanFinishItRightAway() = runTest {
+        val scheduled = LocalDateTime.now().plusHours(1).withNano(0)
+        val matchId = matchRepository.createMatch(
+            "demo",
+            NewMatch("losa-cayma", scheduled, slots = 10, level = MatchLevel.ANY),
+        ).getOrThrow().id
+        val viewModel = viewModel(matchId)
+        assertTrue(viewModel.uiState.value.canStartNow)
+        assertFalse(viewModel.uiState.value.canFinish)
+
+        viewModel.startMatchNow()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(MatchDetailMessage.MATCH_STARTED, state.message)
+        assertFalse(state.canStartNow)
+        assertTrue(state.canFinish)
+        // Ya no se aceptan solicitudes ni se reprograma.
+        assertFalse(state.isOpenForActions)
+        assertEquals(scheduled, state.scheduledFor)
+        assertTrue(state.startedEarlyAt!!.isBefore(scheduled))
+        val stored = matchRepository.observeMatches().first().first { it.id == matchId }
+        assertEquals(stored.startedAt, stored.dateTime)
+
+        viewModel.finishMatch()
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.isFinished)
+    }
+
+    @Test
+    fun startingEarly_isNotOffered_forFarMatches_orToPlayers() = runTest {
+        val farMatch = demoHostedMatch()
+        assertFalse(viewModel(farMatch).uiState.value.canStartNow)
+
+        val soon = matchRepository.createMatch(
+            "carlos",
+            NewMatch("losa-sachaca", LocalDateTime.now().plusMinutes(30), slots = 10, level = MatchLevel.ANY),
+        ).getOrThrow().id
+        matchRepository.joinMatch(soon, "demo")
+        val asPlayer = viewModel(soon)
+        assertFalse(asPlayer.uiState.value.canStartNow)
+        asPlayer.startMatchNow()
+        advanceUntilIdle()
+        assertEquals(null, matchRepository.observeMatches().first().first { it.id == soon }.startedAt)
+    }
 }

@@ -358,3 +358,95 @@ test('en un chat privado cada uno borra solo sus mensajes', async () => {
   await assertFails(deleteDoc(doc(signedIn('host'), 'chats/ana_host/mensajes/x')));
   await assertSucceeds(deleteDoc(doc(signedIn('ana'), 'chats/ana_host/mensajes/x')));
 });
+
+const teams = (extra = {}) => ({
+  equipoA: [{ id: 'host', apodo: 'host', arquero: false }],
+  equipoB: [{ id: 'ana', apodo: 'ana', arquero: true }],
+  explicacion: 'Quedan parejos',
+  generadoPorIa: true,
+  generadoEn: serverTimestamp(),
+  ...extra,
+});
+
+test('el anfitrión comparte los equipos y un jugador aceptado los lee', async () => {
+  const host = signedIn('host');
+  await assertSucceeds(setDoc(doc(host, 'partidos/m2/equipos/actual'), teams()));
+  // Al volver a armarlos se reemplazan.
+  await assertSucceeds(setDoc(doc(host, 'partidos/m2/equipos/actual'), teams({ explicacion: 'Otra versión' })));
+  await assertSucceeds(getDoc(doc(signedIn('ana'), 'partidos/m2/equipos/actual')));
+});
+
+test('quien no juega el partido no ve los equipos', async () => {
+  await assertSucceeds(setDoc(doc(signedIn('host'), 'partidos/m2/equipos/actual'), teams()));
+  await assertFails(getDoc(doc(signedIn('luis'), 'partidos/m2/equipos/actual')));
+});
+
+test('un jugador aceptado no puede escribir los equipos', async () => {
+  const ana = signedIn('ana');
+  await assertFails(setDoc(doc(ana, 'partidos/m2/equipos/actual'), teams()));
+  await assertSucceeds(setDoc(doc(signedIn('host'), 'partidos/m2/equipos/actual'), teams()));
+  await assertFails(updateDoc(doc(ana, 'partidos/m2/equipos/actual'), { explicacion: 'Cambiado' }));
+});
+
+test('los equipos deben tener la forma esperada', async () => {
+  const host = signedIn('host');
+  const ref = doc(host, 'partidos/m2/equipos/actual');
+  await assertFails(setDoc(ref, teams({ extra: 1 })));
+  await assertFails(setDoc(ref, teams({ explicacion: 'x'.repeat(1501) })));
+  await assertFails(setDoc(ref, teams({ equipoA: 'host' })));
+  await assertFails(setDoc(ref, teams({ generadoEn: time(0) })));
+  // No más jugadores que los inscritos (m2 tiene 2).
+  await assertFails(setDoc(ref, teams({ equipoB: [{ id: 'ana' }, { id: 'luis' }] })));
+  // Solo el documento "actual".
+  await assertFails(setDoc(doc(host, 'partidos/m2/equipos/otro'), teams()));
+});
+
+/** Hora programada guardada en el partido (sin pasar por las reglas). */
+const scheduledOf = async (id) => {
+  let value;
+  await environment.withSecurityRulesDisabled(async (context) => {
+    value = (await getDoc(doc(context.firestore(), `partidos/${id}`))).data().fechaHora;
+  });
+  return value;
+};
+
+const startNow = (scheduled) => ({
+  fechaHora: serverTimestamp(), inicioReal: serverTimestamp(), fechaProgramada: scheduled,
+});
+
+test('solo el anfitrión inicia antes de la hora un partido que aún no empieza', async () => {
+  // m1 empieza en una hora.
+  const scheduled = await scheduledOf('m1');
+  await assertFails(updateDoc(doc(signedIn('ana'), 'partidos/m1'), startNow(scheduled)));
+  await assertSucceeds(updateDoc(doc(signedIn('host'), 'partidos/m1'), startNow(scheduled)));
+  // Ya empezó: no se puede volver a iniciar ni reprogramar, pero sí finalizar.
+  await assertFails(updateDoc(doc(signedIn('host'), 'partidos/m1'), startNow(scheduled)));
+  await assertFails(updateDoc(doc(signedIn('host'), 'partidos/m1'), { fechaHora: time(120) }));
+  await assertSucceeds(updateDoc(doc(signedIn('host'), 'partidos/m1'), { estado: 'FINISHED' }));
+});
+
+test('iniciar antes exige la hora del servidor y no tocar otros datos', async () => {
+  const host = signedIn('host');
+  const scheduled = await scheduledOf('m1');
+  await assertFails(updateDoc(doc(host, 'partidos/m1'), { ...startNow(scheduled), fechaHora: time(0) }));
+  await assertFails(updateDoc(doc(host, 'partidos/m1'), startNow(time(30))));
+  await assertFails(updateDoc(doc(host, 'partidos/m1'), { ...startNow(scheduled), cupos: 10 }));
+});
+
+test('no se inicia un partido ya empezado, cancelado ni muy lejano', async () => {
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'partidos/lejano'), {
+      anfitrionId: 'host', jugadores: ['host'], cupos: 2, estado: 'OPEN', fechaHora: time(60 * 24),
+    });
+    await setDoc(doc(db, 'partidos/cancelado'), {
+      anfitrionId: 'host', jugadores: ['host'], cupos: 2, estado: 'CANCELLED', fechaHora: time(30),
+    });
+  });
+  const host = signedIn('host');
+  const read = scheduledOf;
+  await assertFails(updateDoc(doc(host, 'partidos/lejano'), startNow(await read('lejano'))));
+  await assertFails(updateDoc(doc(host, 'partidos/cancelado'), startNow(await read('cancelado'))));
+  // m2 empezó hace 30 minutos.
+  await assertFails(updateDoc(doc(host, 'partidos/m2'), startNow(await read('m2'))));
+});

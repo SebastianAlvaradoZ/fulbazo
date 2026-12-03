@@ -26,6 +26,7 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -74,6 +75,7 @@ import com.vapsa.fulbazo.ui.components.PhaseCrossfade
 import com.vapsa.fulbazo.ui.components.ScreenPhase
 import com.vapsa.fulbazo.ui.components.UserAvatar
 import com.vapsa.fulbazo.ui.match.MatchCard
+import com.vapsa.fulbazo.ui.match.teams.SharedTeamsSection
 import com.vapsa.fulbazo.ui.match.teams.TeamBuilderSection
 import com.vapsa.fulbazo.ui.reviews.RequestAiSummary
 import com.vapsa.fulbazo.ui.theme.OnBrand
@@ -119,6 +121,7 @@ fun MatchDetailRoute(
             MatchDetailMessage.MATCH_UPDATED -> context.getString(R.string.match_description_updated)
             MatchDetailMessage.LEFT_MATCH -> context.getString(R.string.match_detail_left)
             MatchDetailMessage.MATCH_FINISHED -> context.getString(R.string.match_finished_message)
+            MatchDetailMessage.MATCH_STARTED -> context.getString(R.string.match_started_message)
         }
         snackbarHostState.showSnackbar(text)
         viewModel.onMessageShown()
@@ -134,6 +137,7 @@ fun MatchDetailRoute(
             onLeave = viewModel::leaveMatch,
             onCancelMatch = viewModel::cancelMatch,
             onFinishMatch = viewModel::finishMatch,
+            onStartNow = viewModel::startMatchNow,
             onEditDescription = viewModel::editDescription,
             onReschedule = viewModel::rescheduleMatch,
             onRespond = viewModel::respondToRequest,
@@ -142,6 +146,7 @@ fun MatchDetailRoute(
         ),
         requestSummary = { playerId -> RequestAiSummary(playerId) },
         teamsSection = { TeamBuilderSection(matchId = matchId, playerCount = uiState.playersCount) },
+        sharedTeamsSection = { SharedTeamsSection(matchId = matchId) },
         chatSection = { MatchChatButton(matchId = matchId, onOpenChat = onOpenChat) },
     )
 }
@@ -153,6 +158,7 @@ data class MatchDetailActions(
     val onLeave: () -> Unit = {},
     val onCancelMatch: () -> Unit = {},
     val onFinishMatch: () -> Unit = {},
+    val onStartNow: () -> Unit = {},
     val onEditDescription: (String) -> Unit = {},
     val onReschedule: (LocalDateTime) -> Unit = {},
     val onRespond: (requestId: String, accept: Boolean) -> Unit = { _, _ -> },
@@ -173,9 +179,12 @@ fun MatchDetailScreen(
     teamsSection: @Composable () -> Unit = {},
     /** Botón del chat del partido (solo anfitrión y jugadores). */
     chatSection: @Composable () -> Unit = {},
+    /** Equipos que compartió el anfitrión (solo anfitrión y jugadores). */
+    sharedTeamsSection: @Composable () -> Unit = {},
 ) {
     var confirmCancellation by remember { mutableStateOf(false) }
     var confirmFinish by remember { mutableStateOf(false) }
+    var confirmStart by remember { mutableStateOf(false) }
     var descriptionDraft by remember { mutableStateOf<String?>(null) }
     var scheduleDraft by remember { mutableStateOf<LocalDateTime?>(null) }
     scheduleDraft?.let { dateTime ->
@@ -231,6 +240,29 @@ fun MatchDetailScreen(
             },
             dismissButton = {
                 TextButton(onClick = { confirmCancellation = false }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
+    if (confirmStart) {
+        AlertDialog(
+            onDismissRequest = { confirmStart = false },
+            title = { Text(stringResource(R.string.match_start_now_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.match_start_now_explanation,
+                        uiState.match?.dateTime?.format(HourFormatter).orEmpty(),
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmStart = false
+                    actions.onStartNow()
+                }) { Text(stringResource(R.string.match_start_now_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmStart = false }) { Text(stringResource(R.string.action_cancel)) }
             },
         )
     }
@@ -337,6 +369,30 @@ fun MatchDetailScreen(
                     if (uiState.role == ViewerRole.HOST || uiState.role == ViewerRole.PLAYER) {
                         item { chatSection() }
                     }
+                    // Todos llegaron antes: el anfitrión puede empezar sin esperar la hora.
+                    if (uiState.canStartNow) {
+                        item { HelperText(stringResource(R.string.match_start_now_hint)) }
+                        item {
+                            FilledTonalButton(
+                                enabled = !uiState.isBusy,
+                                onClick = { confirmStart = true },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) { Text(stringResource(R.string.match_start_now)) }
+                        }
+                    }
+                    val startedEarlyAt = uiState.startedEarlyAt
+                    val scheduledFor = uiState.scheduledFor
+                    if (startedEarlyAt != null && scheduledFor != null && !uiState.isFinished) {
+                        item {
+                            HelperText(
+                                stringResource(
+                                    R.string.match_started_early,
+                                    startedEarlyAt.format(HourFormatter),
+                                    scheduledFor.format(HourFormatter),
+                                ),
+                            )
+                        }
+                    }
                     // Ya empezó: el anfitrión lo cierra cuando terminen de jugar.
                     if (uiState.canFinish) {
                         item { HelperText(stringResource(R.string.match_finish_hint)) }
@@ -396,7 +452,10 @@ fun MatchDetailScreen(
                         }
                         item { teamsSection() }
                     }
-    
+                    if (uiState.role == ViewerRole.HOST || uiState.role == ViewerRole.PLAYER) {
+                        item { sharedTeamsSection() }
+                    }
+
                     item { HorizontalDivider() }
                     item {
                         SectionTitle(stringResource(R.string.match_detail_players, uiState.playersCount, match.slots))
@@ -591,3 +650,5 @@ private fun SectionTitle(text: String) {
 private fun HelperText(text: String) {
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
+
+private val HourFormatter: java.time.format.DateTimeFormatter = java.time.format.DateTimeFormatter.ofPattern("HH:mm")

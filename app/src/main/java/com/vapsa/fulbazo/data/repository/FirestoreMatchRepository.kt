@@ -109,6 +109,28 @@ class FirestoreMatchRepository @Inject constructor(
         }.await()
     }.mapParticipationError()
 
+    override suspend fun startMatchNow(matchId: String, hostId: String): Result<Unit> = writer.write(TAG) {
+        firestore.runTransaction<Unit> { tx ->
+            val ref = matches.document(matchId)
+            val snapshot = tx.get(ref)
+            val match = snapshot.toMatch() ?: throw NoSuchElementException("El partido no existe")
+            check(match.hostId == hostId)
+            if (!match.canStartEarlyAt(LocalDateTime.now(ZoneId.of("America/Lima")))) {
+                throw com.vapsa.fulbazo.domain.repository.MatchClosedException()
+            }
+            tx.update(
+                ref,
+                mapOf(
+                    // Las reglas exigen la hora del servidor y la programada tal cual estaba.
+                    FIELD_DATE_TIME to FieldValue.serverTimestamp(),
+                    FIELD_STARTED_AT to FieldValue.serverTimestamp(),
+                    FIELD_SCHEDULED to requireNotNull(snapshot.getTimestamp(FIELD_DATE_TIME)),
+                ),
+            )
+            Unit
+        }.await()
+    }.mapParticipationError()
+
     override suspend fun updateDescription(matchId: String, hostId: String, description: String): Result<Unit> =
         updateUpcomingMatch(matchId, hostId, "descripcion", description.trim().take(NewMatch.MAX_DESCRIPTION_LENGTH))
 
@@ -150,6 +172,10 @@ class FirestoreMatchRepository @Inject constructor(
     }
 }
 
+private const val FIELD_DATE_TIME = "fechaHora"
+private const val FIELD_STARTED_AT = "inicioReal"
+private const val FIELD_SCHEDULED = "fechaProgramada"
+
 internal fun DocumentSnapshot.toMatch(): Match? {
     if (!exists()) return null
     @Suppress("UNCHECKED_CAST")
@@ -158,12 +184,15 @@ internal fun DocumentSnapshot.toMatch(): Match? {
         id = id,
         courtId = getString("losaId") ?: return null,
         hostId = getString("anfitrionId") ?: return null,
-        dateTime = getTimestamp("fechaHora")?.toLocalDateTime() ?: return null,
+        // Al iniciarlo antes, la hora la pone el servidor: mientras confirma, se usa la estimada.
+        dateTime = getTimestamp(FIELD_DATE_TIME, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)?.toLocalDateTime() ?: return null,
         slots = getLong("cupos")?.toInt() ?: return null,
         level = getEnum("nivel", MatchLevel.ANY),
         status = getEnum("estado", MatchStatus.OPEN),
         playerIds = players,
         description = getString("descripcion").orEmpty(),
+        startedAt = getTimestamp(FIELD_STARTED_AT, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)?.toLocalDateTime(),
+        scheduledDateTime = getTimestamp(FIELD_SCHEDULED)?.toLocalDateTime(),
     )
 }
 

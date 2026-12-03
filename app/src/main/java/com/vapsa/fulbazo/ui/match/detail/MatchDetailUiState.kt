@@ -18,7 +18,7 @@ data class PendingRequestItem(val requestId: String, val player: PlayerSummary)
 
 enum class MatchDetailError { MATCH_FULL, CLOSED, NETWORK, PERMISSION, FAILED }
 
-enum class MatchDetailMessage { REQUEST_SENT, REQUEST_CANCELLED, LEFT_MATCH, MATCH_CANCELLED, MATCH_UPDATED, MATCH_RESCHEDULED, MATCH_FINISHED }
+enum class MatchDetailMessage { REQUEST_SENT, REQUEST_CANCELLED, LEFT_MATCH, MATCH_CANCELLED, MATCH_UPDATED, MATCH_RESCHEDULED, MATCH_FINISHED, MATCH_STARTED }
 
 data class MatchDetailUiState(
     val isLoading: Boolean = true,
@@ -32,6 +32,11 @@ data class MatchDetailUiState(
     val isOpenForActions: Boolean = true,
     /** Solo el anfitrión: el partido ya empezó y puede darlo por terminado. */
     val canFinish: Boolean = false,
+    /** Solo el anfitrión: falta poco para la hora y puede empezarlo ya. */
+    val canStartNow: Boolean = false,
+    /** Si el anfitrión lo inició antes: a qué hora empezó y para cuándo estaba. */
+    val startedEarlyAt: java.time.LocalDateTime? = null,
+    val scheduledFor: java.time.LocalDateTime? = null,
     val myPendingRequestId: String? = null,
     /** Solo se llena para el anfitrión. */
     val pendingRequests: List<PendingRequestItem> = emptyList(),

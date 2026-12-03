@@ -25,6 +25,8 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 import com.vapsa.fulbazo.data.repository.FirestoreChatRepository
+import com.vapsa.fulbazo.data.repository.FirestoreTeamsRepository
+import com.vapsa.fulbazo.domain.repository.TeamsRepository
 import com.vapsa.fulbazo.data.repository.FirestoreConversationRepository
 import com.vapsa.fulbazo.domain.repository.ConversationRepository
 import com.vapsa.fulbazo.domain.repository.ChatRepository
@@ -79,6 +81,11 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindChatRepository(repository: FirestoreChatRepository): ChatRepository
+
+    /** Equipos que el anfitrión comparte con los jugadores. */
+    @Binds
+    @Singleton
+    abstract fun bindTeamsRepository(repository: FirestoreTeamsRepository): TeamsRepository
 
     @Binds
     @Singleton

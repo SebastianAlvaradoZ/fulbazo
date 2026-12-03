@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.vapsa.fulbazo.domain.ai.LocalTeamBalancer
 import com.vapsa.fulbazo.domain.model.PlayerProfile
 import com.vapsa.fulbazo.domain.model.PlayerSummary
+import com.vapsa.fulbazo.domain.model.SharedTeams
+import com.vapsa.fulbazo.domain.model.TeamMember
 import com.vapsa.fulbazo.domain.model.TeamPlayer
 import com.vapsa.fulbazo.domain.model.TeamSplit
 import com.vapsa.fulbazo.domain.repository.AiRepository
@@ -12,6 +14,7 @@ import com.vapsa.fulbazo.domain.repository.MatchRepository
 import com.vapsa.fulbazo.domain.repository.NoConnectionException
 import com.vapsa.fulbazo.domain.repository.PlayerRepository
 import com.vapsa.fulbazo.domain.repository.StatsRepository
+import com.vapsa.fulbazo.domain.repository.TeamsRepository
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -27,8 +30,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/** Un jugador ya ubicado en un equipo, listo para mostrarse. */
-data class TeamMember(val id: String, val nickname: String, val isGoalkeeper: Boolean)
+/** Estado de "Compartir con los jugadores". */
+enum class ShareStatus { NOT_SHARED, SHARING, SHARED, FAILED }
 
 sealed interface TeamsUiState {
     data object Idle : TeamsUiState
@@ -41,6 +44,8 @@ sealed interface TeamsUiState {
         val explanation: String,
         /** `false` si es el reparto automático de respaldo (sin IA). */
         val generatedByAi: Boolean,
+        /** Si ya se compartieron con los jugadores del partido. */
+        val share: ShareStatus = ShareStatus.NOT_SHARED,
     ) : TeamsUiState
 
     /**
@@ -52,7 +57,8 @@ sealed interface TeamsUiState {
 
 /**
  * "Armar equipos con IA": envía a Gemini las estadísticas de los jugadores del
- * partido y muestra los dos equipos que propone. No se guarda: es una sugerencia.
+ * partido y muestra los dos equipos que propone. El anfitrión puede regenerarlos y,
+ * cuando le gusten, compartirlos: se guardan en el partido y todos los jugadores los ven.
  */
 @HiltViewModel(assistedFactory = TeamBuilderViewModel.Factory::class)
 class TeamBuilderViewModel @AssistedInject constructor(
@@ -61,6 +67,7 @@ class TeamBuilderViewModel @AssistedInject constructor(
     private val playerRepository: PlayerRepository,
     private val statsRepository: StatsRepository,
     private val aiRepository: AiRepository,
+    private val teamsRepository: TeamsRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<TeamsUiState>(TeamsUiState.Idle)
@@ -98,6 +105,23 @@ class TeamBuilderViewModel @AssistedInject constructor(
     fun useLocalSplit() {
         if (lastPlayers.size < MIN_PLAYERS) return
         _uiState.value = LocalTeamBalancer.split(lastPlayers).toUiState(lastPlayers)
+    }
+
+    /** Guarda los equipos en el partido para que los vean todos los jugadores. */
+    fun shareTeams() {
+        val ready = _uiState.value as? TeamsUiState.Ready ?: return
+        if (ready.share == ShareStatus.SHARING || ready.share == ShareStatus.SHARED) return
+        _uiState.value = ready.copy(share = ShareStatus.SHARING)
+        viewModelScope.launch {
+            val result = teamsRepository.publishTeams(
+                matchId,
+                SharedTeams(ready.teamA, ready.teamB, ready.explanation, ready.generatedByAi),
+            )
+            // Si mientras tanto se regeneraron, no se toca el estado nuevo.
+            val current = _uiState.value as? TeamsUiState.Ready ?: return@launch
+            if (current.teamA != ready.teamA || current.teamB != ready.teamB) return@launch
+            _uiState.value = current.copy(share = if (result.isSuccess) ShareStatus.SHARED else ShareStatus.FAILED)
+        }
     }
 
     fun dismiss() {

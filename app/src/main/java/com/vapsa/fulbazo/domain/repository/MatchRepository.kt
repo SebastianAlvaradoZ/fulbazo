@@ -26,6 +26,12 @@ interface MatchRepository {
      */
     suspend fun finishMatch(matchId: String, hostId: String): Result<Unit>
 
+    /**
+     * El anfitrión empieza el partido antes de la hora prevista: la hora de inicio pasa a
+     * ser ahora (se guarda la programada) y desde ahí corre como un partido empezado.
+     */
+    suspend fun startMatchNow(matchId: String, hostId: String): Result<Unit>
+
     suspend fun updateDescription(matchId: String, hostId: String, description: String): Result<Unit>
 
     /** Saca al jugador del partido. El anfitrión no puede salir de su propio partido. */

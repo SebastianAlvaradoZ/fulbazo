@@ -25,4 +25,24 @@ class MatchLifecycleTest {
         assertFalse(cancelled.isFinishedAt(start.plusDays(1)))
         assertTrue(match.copy(status = MatchStatus.FINISHED).isFinishedAt(start.plusMinutes(10)))
     }
+
+    @Test
+    fun startingEarly_isOnlyPossibleShortlyBeforeKickoff() {
+        assertTrue(match.canStartEarlyAt(start.minusHours(3)))
+        assertTrue(match.canStartEarlyAt(start.minusMinutes(1)))
+        assertFalse(match.canStartEarlyAt(start.minusHours(3).minusMinutes(1)))
+        assertFalse(match.canStartEarlyAt(start))
+        assertFalse(match.copy(status = MatchStatus.CANCELLED).canStartEarlyAt(start.minusMinutes(30)))
+        assertFalse(match.copy(status = MatchStatus.FINISHED).canStartEarlyAt(start.minusMinutes(30)))
+    }
+
+    @Test
+    fun aMatchStartedEarly_canBeFinished_andLasts90MinutesFromTheRealStart() {
+        val realStart = start.minusMinutes(40)
+        val started = match.copy(dateTime = realStart, startedAt = realStart, scheduledDateTime = start)
+        assertTrue(started.canBeFinishedAt(realStart))
+        assertFalse(started.canJoin(realStart.plusMinutes(1)))
+        assertFalse(started.isFinishedAt(realStart.plusMinutes(89)))
+        assertTrue(started.isFinishedAt(realStart.plusMinutes(90)))
+    }
 }

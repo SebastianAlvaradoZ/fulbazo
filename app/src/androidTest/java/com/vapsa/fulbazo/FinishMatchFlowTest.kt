@@ -1,5 +1,6 @@
 package com.vapsa.fulbazo
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -84,5 +85,46 @@ class FinishMatchFlowTest {
         composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(rate)
         composeRule.onNode(rate).performClick()
         waitForText("carlitos10")
+    }
+
+    @Test
+    fun host_startsTheMatchBeforeTime_thenFinishesIt() {
+        // Partido de demo que empieza en una hora, con carlitos10 inscrito.
+        runBlocking {
+            val match = matchRepository.createMatch(
+                "demo",
+                NewMatch("losa-zamacola", LocalDateTime.now().plusHours(1), slots = 10, level = MatchLevel.ANY),
+            ).getOrThrow()
+            matchRepository.joinMatch(match.id, "carlos")
+        }
+
+        composeRule.onNode(hasText("Correo electrónico") and hasSetTextAction()).performTextInput("demo@fulbazo.com")
+        composeRule.onNode(hasText("Contraseña") and hasSetTextAction()).performTextInput("demo123")
+        composeRule.onNode(hasText("Iniciar sesión") and hasClickAction()).performClick()
+        waitForText("Partidos cercanos")
+
+        composeRule.onNodeWithText("Partidos").performClick()
+        waitForText("Próximos (")
+        val card = hasText("Losa Deportiva Zamácola") and hasClickAction()
+        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(card)
+        composeRule.onNode(card).performClick()
+        waitForText("Detalle del partido")
+
+        // Aún no empieza: no se puede finalizar, pero sí iniciar ya.
+        composeRule.onAllNodes(hasText("Finalizar partido") and hasClickAction()).assertCountEquals(0)
+        val start = hasText("Iniciar partido ahora") and hasClickAction()
+        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(start)
+        composeRule.onNode(start).performClick()
+        waitForText("¿Iniciar el partido ahora?")
+        composeRule.onNode(hasText("Iniciar") and hasClickAction()).performClick()
+
+        waitForText("¡Partido iniciado!")
+        waitForText("antes de lo programado")
+        composeRule.onAllNodes(start).assertCountEquals(0)
+        val finish = hasText("Finalizar partido") and hasClickAction()
+        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(finish)
+        composeRule.onNode(finish).performClick()
+        composeRule.onNode(hasText("Finalizar") and hasClickAction()).performClick()
+        waitForText("Este partido ya se jugó")
     }
 }

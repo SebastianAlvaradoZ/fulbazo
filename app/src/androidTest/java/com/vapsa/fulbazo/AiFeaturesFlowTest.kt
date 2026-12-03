@@ -19,7 +19,12 @@ import com.vapsa.fulbazo.domain.model.NewMatch
 import com.vapsa.fulbazo.domain.repository.JoinRequestRepository
 import com.vapsa.fulbazo.domain.repository.MatchRepository
 import com.vapsa.fulbazo.ui.map.MAP_MATCHES_LIST_TAG
+import com.vapsa.fulbazo.ui.match.teams.SHARED_TEAMS_TAG
 import com.vapsa.fulbazo.ui.match.teams.TEAMS_RESULT_TAG
+import com.vapsa.fulbazo.domain.model.SharedTeams
+import com.vapsa.fulbazo.domain.model.TeamMember
+import com.vapsa.fulbazo.domain.repository.TeamsRepository
+import androidx.compose.ui.test.assertCountEquals
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import java.time.LocalDate
@@ -53,6 +58,9 @@ class AiFeaturesFlowTest {
 
     @Inject
     lateinit var joinRequestRepository: JoinRequestRepository
+
+    @Inject
+    lateinit var teamsRepository: TeamsRepository
 
     @Before
     fun setUp() {
@@ -119,7 +127,56 @@ class AiFeaturesFlowTest {
         composeRule.waitUntil(5_000) {
             composeRule.onAllNodes(hasTestTag(TEAMS_RESULT_TAG)).fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Equipos sugeridos por IA"))
-        composeRule.onNodeWithText("Equipos sugeridos por IA").assertIsDisplayed()
+        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Compartir con los jugadores"))
+        composeRule.onNodeWithText("Compartir con los jugadores").performClick()
+
+        // Compartidos: aparece la tarjeta que ven todos los jugadores.
+        waitForText("Compartidos: todos los jugadores ya los ven.")
+        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag(SHARED_TEAMS_TAG))
+        composeRule.onNodeWithText("Equipos del partido").assertIsDisplayed()
+    }
+
+    @Test
+    fun player_seesTheTeamsTheHostShared_withTheirOwnTeam() {
+        // carlos arma un partido en Zamácola con demo y maria, y comparte los equipos.
+        val matchId = runBlocking {
+            val match = matchRepository.createMatch(
+                hostId = "carlos",
+                newMatch = NewMatch(
+                    courtId = "losa-zamacola",
+                    dateTime = LocalDate.now().plusDays(2).atTime(LocalTime.of(20, 0)),
+                    slots = 10,
+                    level = MatchLevel.ANY,
+                ),
+            ).getOrThrow()
+            matchRepository.joinMatch(match.id, "demo")
+            matchRepository.joinMatch(match.id, "maria")
+            match.id
+        }
+        loginAsDemo()
+        composeRule.onNode(hasTestTag(MAP_MATCHES_LIST_TAG)).performScrollToNode(hasText("Losa Deportiva Zamácola"))
+        composeRule.onNode(hasText("Losa Deportiva Zamácola") and hasClickAction()).performClick()
+        waitForText("Detalle del partido")
+        composeRule.onAllNodesWithText("Equipos del partido").assertCountEquals(0)
+
+        // Llegan en tiempo real, sin salir de la pantalla.
+        runBlocking {
+            teamsRepository.publishTeams(
+                matchId,
+                SharedTeams(
+                    teamA = listOf(TeamMember("carlos", "carlitos10", false)),
+                    teamB = listOf(TeamMember("demo", "demo", false), TeamMember("maria", "mari.gol", true)),
+                    explanation = "Mari ataja y equilibra al equipo B.",
+                    generatedByAi = true,
+                ),
+            )
+        }
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodes(hasTestTag(SHARED_TEAMS_TAG)).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag(SHARED_TEAMS_TAG))
+        composeRule.onNodeWithText("Tu equipo: B").assertIsDisplayed()
+        composeRule.onNodeWithText("demo (tú)").assertIsDisplayed()
+        composeRule.onNodeWithText("Mari ataja y equilibra al equipo B.").assertIsDisplayed()
     }
 }

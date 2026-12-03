@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vapsa.fulbazo.R
+import com.vapsa.fulbazo.domain.model.TeamMember
 
 const val TEAMS_RESULT_TAG = "teams_result"
 
@@ -50,6 +52,7 @@ fun TeamBuilderSection(
         onBuild = viewModel::buildTeams,
         onUseLocal = viewModel::useLocalSplit,
         onDismiss = viewModel::dismiss,
+        onShare = viewModel::shareTeams,
         modifier = modifier,
     )
 }
@@ -62,8 +65,10 @@ fun TeamBuilderContent(
     onUseLocal: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    onShare: () -> Unit = {},
 ) {
-    AnimatedContent(targetState = state, modifier = modifier.fillMaxWidth(), label = "teams") { current ->
+    // La clave es el tipo de estado: compartir no vuelve a animar toda la tarjeta.
+    AnimatedContent(targetState = state, contentKey = { it::class }, modifier = modifier.fillMaxWidth(), label = "teams") { current ->
         when (current) {
             TeamsUiState.Idle -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 FilledTonalButton(onClick = onBuild, enabled = canBuild, modifier = Modifier.fillMaxWidth()) {
@@ -102,13 +107,13 @@ fun TeamBuilderContent(
                     }
                 }
             }
-            is TeamsUiState.Ready -> TeamsResult(current, onRegenerate = onBuild, onDismiss = onDismiss)
+            is TeamsUiState.Ready -> TeamsResult(current, onRegenerate = onBuild, onDismiss = onDismiss, onShare = onShare)
         }
     }
 }
 
 @Composable
-private fun TeamsResult(state: TeamsUiState.Ready, onRegenerate: () -> Unit, onDismiss: () -> Unit) {
+private fun TeamsResult(state: TeamsUiState.Ready, onRegenerate: () -> Unit, onDismiss: () -> Unit, onShare: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth().testTag(TEAMS_RESULT_TAG),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
@@ -129,6 +134,35 @@ private fun TeamsResult(state: TeamsUiState.Ready, onRegenerate: () -> Unit, onD
             }
             if (state.explanation.isNotBlank()) {
                 Text(state.explanation, style = MaterialTheme.typography.bodyMedium)
+            }
+            // Compartir guarda los equipos en el partido: los ven todos los jugadores.
+            when (state.share) {
+                ShareStatus.SHARED -> Text(
+                    stringResource(R.string.teams_shared_done),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold,
+                )
+                else -> Button(
+                    onClick = onShare,
+                    enabled = state.share != ShareStatus.SHARING,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    if (state.share == ShareStatus.SHARING) {
+                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    } else {
+                        Icon(painterResource(R.drawable.ic_group), null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.teams_share))
+                    }
+                }
+            }
+            if (state.share == ShareStatus.FAILED) {
+                Text(
+                    stringResource(R.string.teams_share_failed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = onRegenerate) { Text(stringResource(R.string.teams_regenerate)) }

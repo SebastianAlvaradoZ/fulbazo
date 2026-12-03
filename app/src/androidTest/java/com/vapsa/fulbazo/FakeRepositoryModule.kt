@@ -37,6 +37,8 @@ import com.vapsa.fulbazo.data.repository.FakeChatRepository
 import com.vapsa.fulbazo.data.repository.FakeConversationRepository
 import com.vapsa.fulbazo.domain.repository.ConversationRepository
 import com.vapsa.fulbazo.domain.repository.ChatRepository
+import com.vapsa.fulbazo.data.repository.FakeTeamsRepository
+import com.vapsa.fulbazo.domain.repository.TeamsRepository
 
 /**
  * En las pruebas instrumentadas todos los datos son los Fake* en memoria (usuario
@@ -109,6 +111,10 @@ object FakeRepositoryModule {
     @Provides
     @Singleton
     fun provideConversationRepository(): ConversationRepository = FakeConversationRepository()
+
+    @Provides
+    @Singleton
+    fun provideTeamsRepository(): TeamsRepository = FakeTeamsRepository()
 
     /** Hay internet salvo que la prueba lo apague con [FakeConnectivityMonitor.isOnline]. */
     @Provides

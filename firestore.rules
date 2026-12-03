@@ -186,6 +186,18 @@ service cloud.firestore {
         && request.time >= resource.data.fechaHora
         && onlyChanges(['estado']) && request.resource.data.estado == 'FINISHED';
 
+      // El anfitrión inicia su partido antes de la hora (hasta 3 horas antes) si todos
+      // llegaron: la hora de inicio pasa a ser la del servidor y se guarda la programada.
+      // Desde ahí corre como un partido empezado (ya no se aceptan solicitudes).
+      allow update: if signedIn() && uid() == resource.data.anfitrionId
+        && resource.data.estado in ['OPEN', 'FULL']
+        && resource.data.fechaHora > request.time
+        && resource.data.fechaHora <= request.time + duration.value(3, 'h')
+        && onlyChanges(['fechaHora', 'inicioReal', 'fechaProgramada'])
+        && request.resource.data.fechaHora == request.time
+        && request.resource.data.inicioReal == request.time
+        && request.resource.data.fechaProgramada == resource.data.fechaHora;
+
       allow delete: if false;
 
       // Chat del partido: solo el anfitrión y los jugadores inscritos. Se escribe
@@ -204,6 +216,30 @@ service cloud.firestore {
           && request.resource.data.enviadoEn == request.time;
         allow update: if false;
         allow delete: if signedIn() && resource.data.autorId == uid();
+      }
+
+      // Equipos que el anfitrión arma (con IA o el reparto automático) y comparte:
+      // partidos/{id}/equipos/actual. Solo los leen el anfitrión y los jugadores.
+      function validTeams() {
+        let data = request.resource.data;
+        let players = matchData(matchId).jugadores;
+        return data.keys().hasOnly(['equipoA', 'equipoB', 'explicacion', 'generadoPorIa', 'generadoEn'])
+          && data.keys().hasAll(['equipoA', 'equipoB', 'explicacion', 'generadoPorIa', 'generadoEn'])
+          && data.equipoA is list && data.equipoB is list
+          && data.equipoA.size() + data.equipoB.size() <= players.size()
+          && data.explicacion is string && data.explicacion.size() <= 1500
+          && data.generadoPorIa is bool
+          && data.generadoEn == request.time;
+      }
+
+      match /equipos/{teamsId} {
+        allow read: if signedIn() && uid() in matchData(matchId).jugadores;
+        allow create, update: if signedIn()
+          && teamsId == 'actual'
+          && uid() == matchData(matchId).anfitrionId
+          && matchData(matchId).estado != 'CANCELLED'
+          && validTeams();
+        allow delete: if false;
       }
     }
 

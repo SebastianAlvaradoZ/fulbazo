@@ -22,6 +22,7 @@ object Collections {
     const val NICKNAMES = "apodos"
     const val MATCHES = "partidos"
     const val MESSAGES = "mensajes"
+    const val TEAMS = "equipos"
     const val JOIN_REQUESTS = "solicitudes"
     const val INVITATIONS = "invitaciones"
     const val FRIEND_REQUESTS = "solicitudesAmistad"

@@ -97,6 +97,9 @@ class MatchDetailViewModel(
             isFinished = finished,
             isOpenForActions = match.canJoin(now()),
             canFinish = role == ViewerRole.HOST && !finished && match.canBeFinishedAt(now()),
+            canStartNow = role == ViewerRole.HOST && match.canStartEarlyAt(now()),
+            startedEarlyAt = match.startedAt,
+            scheduledFor = match.scheduledDateTime,
             myPendingRequestId = myRequest?.takeIf { it.status == JoinRequestStatus.PENDING }?.id,
             pendingRequests = if (role == ViewerRole.HOST) {
                 requests
@@ -137,6 +140,13 @@ class MatchDetailViewModel(
         val hostId = userId ?: return
         if (!uiState.value.canFinish) return
         runOwnAction(MatchDetailMessage.MATCH_FINISHED) { matchRepository.finishMatch(matchId, hostId) }
+    }
+
+    /** El anfitrión empieza el partido antes de la hora: desde ya se puede finalizar. */
+    fun startMatchNow() {
+        val hostId = userId ?: return
+        if (!uiState.value.canStartNow) return
+        runOwnAction(MatchDetailMessage.MATCH_STARTED) { matchRepository.startMatchNow(matchId, hostId) }
     }
 
     fun rescheduleMatch(dateTime: LocalDateTime) {
