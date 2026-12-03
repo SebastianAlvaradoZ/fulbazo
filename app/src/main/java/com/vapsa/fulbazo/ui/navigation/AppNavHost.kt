@@ -22,6 +22,8 @@ import com.vapsa.fulbazo.ui.profile.ProfileRoute
 import com.vapsa.fulbazo.ui.profile.edit.EditProfileRoute
 import com.vapsa.fulbazo.ui.stats.MyStatsRoute
 import com.vapsa.fulbazo.ui.match.chat.MatchChatRoute
+import com.vapsa.fulbazo.ui.messages.ConversationRoute
+import com.vapsa.fulbazo.ui.messages.MessagesRoute
 
 @Composable
 fun AppNavHost(
@@ -74,6 +76,7 @@ fun AppNavHost(
             FriendsRoute(
                 onOpenGroup = { groupId -> navController.navigate(AppRoutes.groupEditor(groupId)) },
                 onOpenPlayer = { playerId -> navController.navigate(AppRoutes.player(playerId)) },
+                onOpenConversation = { key -> navController.navigate(AppRoutes.conversation(key)) },
             )
         }
         composable(AppRoutes.PROFILE) {
@@ -168,6 +171,21 @@ fun AppNavHost(
                         restoreState = true
                     }
                 },
+            )
+        }
+        composable(AppRoutes.MESSAGES) {
+            MessagesRoute(
+                onNavigateBack = { navController.popBackStack() },
+                onOpenConversation = { key -> navController.navigate(AppRoutes.conversation(key)) },
+            )
+        }
+        composable(
+            route = AppRoutes.CONVERSATION,
+            arguments = listOf(navArgument(AppRoutes.CONVERSATION_KEY_ARG) { type = NavType.StringType }),
+        ) { entry ->
+            ConversationRoute(
+                conversationKey = requireNotNull(entry.arguments?.getString(AppRoutes.CONVERSATION_KEY_ARG)),
+                onNavigateBack = { navController.popBackStack() },
             )
         }
         composable(AppRoutes.INVITATIONS) {

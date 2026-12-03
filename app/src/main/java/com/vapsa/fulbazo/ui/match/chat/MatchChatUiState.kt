@@ -35,6 +35,10 @@ data class MatchChatUiState(
     val loadFailed: Boolean = false,
     /** Quien no juega el partido no puede ver el chat. */
     val notMember: Boolean = false,
+    /** Chat de un grupo o privado (no de un partido): usa [title] y [subtitle]. */
+    val isConversation: Boolean = false,
+    val title: String = "",
+    val subtitle: String = "",
     val courtName: String = "",
     val matchDateTime: LocalDateTime? = null,
     val entries: List<ChatEntry> = emptyList(),

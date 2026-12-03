@@ -66,6 +66,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.vapsa.fulbazo.R
 import com.vapsa.fulbazo.ui.invitations.InvitationBadgeViewModel
+import com.vapsa.fulbazo.ui.messages.MessagesBadgeViewModel
 import com.vapsa.fulbazo.ui.navigation.AppNavHost
 import com.vapsa.fulbazo.ui.navigation.AppRoutes
 import com.vapsa.fulbazo.ui.navigation.TopLevelDestination
@@ -123,6 +124,7 @@ private fun FulbazoContent(
     onRouteOpened: () -> Unit,
     badgeViewModel: InvitationBadgeViewModel = hiltViewModel(),
     connectivityViewModel: ConnectivityViewModel = hiltViewModel(),
+    messagesBadgeViewModel: MessagesBadgeViewModel = hiltViewModel(),
 ) {
     val isOnline by connectivityViewModel.isOnline.collectAsStateWithLifecycle()
     val navController = rememberNavController()
@@ -139,6 +141,7 @@ private fun FulbazoContent(
     // Íconos claros en la barra de estado mientras se ve una barra verde.
     StatusBarIcons(lightIcons = isLoggedIn || brandHeaderRoute || isSystemInDarkTheme())
     val pendingInvitations by badgeViewModel.pendingCount.collectAsStateWithLifecycle()
+    val unreadMessages by messagesBadgeViewModel.unreadCount.collectAsStateWithLifecycle()
 
     NotificationPermissionRequest(enabled = isLoggedIn)
 
@@ -183,6 +186,24 @@ private fun FulbazoContent(
                     ),
                     modifier = Modifier.background(brandGradient()),
                     actions = {
+                        IconButton(onClick = { navController.navigate(AppRoutes.MESSAGES) }) {
+                            BadgedBox(
+                                badge = {
+                                    androidx.compose.animation.AnimatedVisibility(
+                                        visible = unreadMessages > 0,
+                                        enter = scaleIn() + fadeIn(),
+                                        exit = scaleOut() + fadeOut(),
+                                    ) {
+                                        Badge { Text(unreadMessages.toString()) }
+                                    }
+                                },
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_chat),
+                                    contentDescription = stringResource(R.string.messages_open),
+                                )
+                            }
+                        }
                         IconButton(onClick = { navController.navigate(AppRoutes.INVITATIONS) }) {
                             BadgedBox(
                                 badge = {

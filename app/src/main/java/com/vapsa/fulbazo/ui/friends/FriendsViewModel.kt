@@ -2,6 +2,7 @@ package com.vapsa.fulbazo.ui.friends
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vapsa.fulbazo.domain.model.Conversation
 import com.vapsa.fulbazo.domain.model.FriendRequest
 import com.vapsa.fulbazo.domain.model.PlayerRelation
 import com.vapsa.fulbazo.domain.model.PlayerSearchResult
@@ -69,6 +70,9 @@ class FriendsViewModel(
     )
 
     private val userId: String? = authRepository.currentUser.value?.id
+
+    /** Clave del chat privado con [friendId] (ver [Conversation.direct]). */
+    fun directChatKey(friendId: String): String? = userId?.let { Conversation.direct(it, friendId).key }
 
     private val query = MutableStateFlow("")
     private val searchHits = MutableStateFlow<List<PlayerSummary>>(emptyList())

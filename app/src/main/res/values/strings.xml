@@ -571,6 +571,24 @@
     <string name="chat_delete_title">Eliminar mensaje</string>
     <string name="chat_delete_text">El mensaje se borrará para todos.</string>
     <string name="chat_message_description">%1$s: %2$s. %3$s</string>
+    <string name="messages_title">Mensajes</string>
+    <string name="messages_open">Ver mensajes</string>
+    <string name="messages_empty_title">Aún no tienes chats</string>
+    <string name="messages_empty">Agrega amigos o crea un grupo para chatear con ellos.</string>
+    <string name="messages_load_error">No se pudieron cargar tus mensajes</string>
+    <string name="messages_no_messages_group">Chat del grupo · escribe el primer mensaje</string>
+    <string name="messages_no_messages_friend">Toca para escribirle</string>
+    <string name="messages_preview_mine">Tú: %1$s</string>
+    <string name="messages_preview_author">%1$s: %2$s</string>
+    <string name="messages_group_label">Grupo</string>
+    <plurals name="messages_unread_description">
+        <item quantity="one">%d mensaje sin leer</item>
+        <item quantity="other">%d mensajes sin leer</item>
+    </plurals>
+    <string name="conversation_not_member">Este chat no existe o ya no formas parte de él.</string>
+    <string name="conversation_empty">Todavía no hay mensajes. ¡Escribe el primero!</string>
+    <string name="friends_message">Enviar mensaje</string>
+    <string name="friends_group_chat">Abrir chat del grupo</string>
     <string name="chat_message_mine_description">Tú: %1$s. %2$s</string>
 
     <!-- Mapa: distritos y estado de las losas -->

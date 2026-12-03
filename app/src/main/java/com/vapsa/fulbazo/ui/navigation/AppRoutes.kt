@@ -38,6 +38,14 @@ object AppRoutes {
 
     fun player(playerId: String): String = "player/$playerId"
 
+    const val MESSAGES = "messages"
+
+    const val CONVERSATION_KEY_ARG = "conversationKey"
+    const val CONVERSATION = "conversation/{$CONVERSATION_KEY_ARG}"
+
+    /** [key] es la [com.vapsa.fulbazo.domain.model.Conversation.key] del grupo o del chat privado. */
+    fun conversation(key: String): String = "conversation/$key"
+
     const val GROUP_ID_ARG = "groupId"
     const val GROUP_EDITOR = "group_editor?$GROUP_ID_ARG={$GROUP_ID_ARG}"
 

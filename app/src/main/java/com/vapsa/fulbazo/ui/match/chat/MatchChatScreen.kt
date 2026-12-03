@@ -117,8 +117,21 @@ fun MatchChatScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text(stringResource(R.string.chat_title), maxLines = 1)
-                        if (uiState.courtName.isNotEmpty()) {
+                        if (uiState.isConversation) {
+                            Text(uiState.title.ifEmpty { stringResource(R.string.messages_title) }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (uiState.subtitle.isNotEmpty()) {
+                                Text(
+                                    text = uiState.subtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        } else {
+                            Text(stringResource(R.string.chat_title), maxLines = 1)
+                        }
+                        if (!uiState.isConversation && uiState.courtName.isNotEmpty()) {
                             Text(
                                 text = listOfNotNull(uiState.courtName, uiState.matchDateTime?.formatMatchDate()).joinToString(" · "),
                                 style = MaterialTheme.typography.bodySmall,
@@ -149,13 +162,13 @@ fun MatchChatScreen(
             uiState.isLoading -> LoadingState(contentModifier, SkeletonLayout.ROWS)
             uiState.loadFailed -> ErrorState(stringResource(R.string.chat_load_error), contentModifier.padding(Spacing.md))
             uiState.notMember -> EmptyState(
-                stringResource(R.string.chat_not_member),
+                stringResource(if (uiState.isConversation) R.string.conversation_not_member else R.string.chat_not_member),
                 contentModifier,
                 iconRes = R.drawable.ic_group,
-                title = stringResource(R.string.chat_title),
+                title = stringResource(if (uiState.isConversation) R.string.messages_title else R.string.chat_title),
             )
             uiState.isEmpty -> EmptyState(
-                stringResource(R.string.chat_empty),
+                stringResource(if (uiState.isConversation) R.string.conversation_empty else R.string.chat_empty),
                 contentModifier,
                 iconRes = R.drawable.ic_sports_soccer,
                 title = stringResource(R.string.chat_empty_title),

@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -59,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vapsa.fulbazo.R
+import com.vapsa.fulbazo.domain.model.Conversation
 import com.vapsa.fulbazo.domain.model.PlayerRelation
 import com.vapsa.fulbazo.domain.model.PlayerSummary
 import com.vapsa.fulbazo.ui.components.EmptyState
@@ -73,6 +75,7 @@ import com.vapsa.fulbazo.ui.components.SkeletonLayout
 fun FriendsRoute(
     onOpenGroup: (groupId: String?) -> Unit,
     onOpenPlayer: (playerId: String) -> Unit,
+    onOpenConversation: (key: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: FriendsViewModel = hiltViewModel(),
 ) {
@@ -97,6 +100,8 @@ fun FriendsRoute(
                 onRemoveFriend = viewModel::removeFriend,
                 onOpenGroup = onOpenGroup,
                 onOpenPlayer = onOpenPlayer,
+                onMessageFriend = { friendId -> viewModel.directChatKey(friendId)?.let(onOpenConversation) },
+                onOpenGroupChat = { groupId -> onOpenConversation(Conversation.Group(groupId).key) },
             ),
         )
         SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
@@ -110,6 +115,8 @@ data class FriendsActions(
     val onRemoveFriend: (String) -> Unit = {},
     val onOpenGroup: (groupId: String?) -> Unit = {},
     val onOpenPlayer: (playerId: String) -> Unit = {},
+    val onMessageFriend: (friendId: String) -> Unit = {},
+    val onOpenGroupChat: (groupId: String) -> Unit = {},
 )
 
 @Composable
@@ -301,6 +308,9 @@ private fun FriendsList(uiState: FriendsUiState, actions: FriendsActions, onSear
     }
     var toRemove by remember { mutableStateOf<PlayerSummary?>(null) }
     PlayerLazyList(uiState.friends, actions.onOpenPlayer) { friend ->
+        IconButton(onClick = { actions.onMessageFriend(friend.id) }) {
+            Icon(painterResource(R.drawable.ic_chat), stringResource(R.string.friends_message), tint = MaterialTheme.colorScheme.primary)
+        }
         IconButton(onClick = { toRemove = friend }, enabled = friend.id !in uiState.busyIds) {
             Icon(painterResource(R.drawable.ic_close), stringResource(R.string.friends_remove))
         }
@@ -535,7 +545,9 @@ private fun GroupsList(uiState: FriendsUiState, actions: FriendsActions) {
                         Text(stringResource(R.string.friends_edit_group), style = MaterialTheme.typography.labelMedium,
                             color = colors.primary, fontWeight = FontWeight.SemiBold)
                     }
-                    Text("›", style = MaterialTheme.typography.headlineSmall, color = colors.primary)
+                    FilledTonalIconButton(onClick = { actions.onOpenGroupChat(group.id) }) {
+                        Icon(painterResource(R.drawable.ic_chat), stringResource(R.string.friends_group_chat))
+                    }
                 }
             }
         }
