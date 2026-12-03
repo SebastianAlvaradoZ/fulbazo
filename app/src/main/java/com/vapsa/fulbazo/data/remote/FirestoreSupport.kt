@@ -27,6 +27,7 @@ object Collections {
     const val FRIEND_REQUESTS = "solicitudesAmistad"
     const val FRIENDSHIPS = "amistades"
     const val GROUPS = "grupos"
+    const val CHATS = "chats"
     const val STATS = "estadisticas"
     const val RATINGS = "calificaciones"
     const val COMMENTS = "comentarios"

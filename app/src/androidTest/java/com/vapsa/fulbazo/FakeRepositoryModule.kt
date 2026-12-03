@@ -34,6 +34,8 @@ import dagger.hilt.components.SingletonComponent
 import dagger.hilt.testing.TestInstallIn
 import javax.inject.Singleton
 import com.vapsa.fulbazo.data.repository.FakeChatRepository
+import com.vapsa.fulbazo.data.repository.FakeConversationRepository
+import com.vapsa.fulbazo.domain.repository.ConversationRepository
 import com.vapsa.fulbazo.domain.repository.ChatRepository
 
 /**
@@ -103,6 +105,10 @@ object FakeRepositoryModule {
     @Provides
     @Singleton
     fun provideChatRepository(): ChatRepository = FakeChatRepository()
+
+    @Provides
+    @Singleton
+    fun provideConversationRepository(): ConversationRepository = FakeConversationRepository()
 
     /** Hay internet salvo que la prueba lo apague con [FakeConnectivityMonitor.isOnline]. */
     @Provides

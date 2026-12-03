@@ -8,12 +8,13 @@ import com.vapsa.fulbazo.data.remote.snapshotFlow
 import com.vapsa.fulbazo.domain.model.FriendGroup
 import com.vapsa.fulbazo.domain.repository.GroupRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Grupos de amigos en `grupos/{id}`; solo los ve y edita su dueño. */
+/** Grupos de amigos en `grupos/{id}`; los edita su dueño y los ven él y los integrantes. */
 @Singleton
 class FirestoreGroupRepository @Inject constructor(
     private val firestore: FirebaseFirestore,
@@ -26,6 +27,14 @@ class FirestoreGroupRepository @Inject constructor(
         groups.whereEqualTo("duenoId", ownerId).snapshotFlow().map { snapshot ->
             snapshot.documents.mapNotNull { it.toGroup() }.sortedBy { it.name.lowercase() }
         }
+
+    override fun observeGroupsWithMember(userId: String): Flow<List<FriendGroup>> =
+        combine(
+            observeGroups(userId),
+            groups.whereArrayContains("miembros", userId).snapshotFlow().map { snapshot ->
+                snapshot.documents.mapNotNull { it.toGroup() }
+            },
+        ) { owned, joined -> (owned + joined).distinctBy { it.id }.sortedBy { it.name.lowercase() } }
 
     override suspend fun createGroup(
         ownerId: String,

@@ -78,6 +78,17 @@ service cloud.firestore {
     }
 
     // Solo cambian los campos indicados.
+    // Mensaje de chat de grupo o privado: solo texto propio, de 1 a 300 caracteres.
+    function validChatMessage() {
+      let data = request.resource.data;
+      return data.keys().hasOnly(['autorId', 'texto', 'enviadoEn'])
+        && data.autorId == uid()
+        && data.texto is string
+        && data.texto.size() > 0
+        && data.texto.size() <= 300
+        && data.enviadoEn == request.time;
+    }
+
     function onlyChanges(fields) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
     }
@@ -324,14 +335,44 @@ service cloud.firestore {
         && (resource == null || uid() in resource.data.miembros);
     }
 
-    // Grupos de amigos: solo los ve y edita su dueño.
+    // Grupos de amigos: los edita su dueño; los ven él y los integrantes.
     match /grupos/{groupId} {
-      allow read, delete: if signedIn() && resource.data.duenoId == uid();
+      allow read: if signedIn() && (resource.data.duenoId == uid() || uid() in resource.data.miembros);
+      allow delete: if signedIn() && resource.data.duenoId == uid();
       allow update: if signedIn() && resource.data.duenoId == uid()
         && onlyChanges(['nombre', 'miembros']) && request.resource.data.nombre.size() <= 30;
       allow create: if signedIn()
         && request.resource.data.duenoId == uid()
         && request.resource.data.nombre.size() <= 30;
+
+      // Chat del grupo: el dueño y los integrantes leen y escriben; cada uno borra los suyos.
+      match /mensajes/{messageId} {
+        function inGroup() {
+          let group = get(/databases/$(database)/documents/grupos/$(groupId)).data;
+          return uid() == group.duenoId || uid() in group.miembros;
+        }
+        allow read: if signedIn() && inGroup();
+        allow create: if signedIn() && inGroup() && validChatMessage();
+        allow update: if false;
+        allow delete: if signedIn() && resource.data.autorId == uid();
+      }
+    }
+
+    // Chat privado entre dos amigos: chats/{a}_{b}/mensajes, con los ids en orden
+    // alfabético. Solo los dos, y solo mientras sigan siendo amigos.
+    match /chats/{chatId}/mensajes/{messageId} {
+      function inChat() {
+        let members = chatId.split('_');
+        return members.size() == 2
+          && members[0] < members[1]
+          && uid() in members
+          && (exists(/databases/$(database)/documents/amistades/$(members[0] + '_' + members[1]))
+            || exists(/databases/$(database)/documents/amistades/$(members[1] + '_' + members[0])));
+      }
+      allow read: if signedIn() && inChat();
+      allow create: if signedIn() && inChat() && validChatMessage();
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.autorId == uid();
     }
 
     // ---------------------------------------------------------------- Estadísticas

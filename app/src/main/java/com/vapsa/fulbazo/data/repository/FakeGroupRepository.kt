@@ -15,11 +15,19 @@ class FakeGroupRepository(
 ) : GroupRepository {
 
     private val groups = MutableStateFlow(
-        listOf(FriendGroup("group-pichanga", "demo", "Pichanga de los jueves", listOf("carlos", "maria"))),
+        listOf(
+            FriendGroup("group-pichanga", "demo", "Pichanga de los jueves", listOf("carlos", "maria")),
+            FriendGroup("group-fulbito", "carlos", "Fulbito del sábado", listOf("demo", "pedro")),
+        ),
     )
 
     override fun observeGroups(ownerId: String): Flow<List<FriendGroup>> =
         groups.map { list -> list.filter { it.ownerId == ownerId }.sortedBy { it.name.lowercase() } }
+
+    override fun observeGroupsWithMember(userId: String): Flow<List<FriendGroup>> =
+        groups.map { list ->
+            list.filter { it.ownerId == userId || userId in it.memberIds }.sortedBy { it.name.lowercase() }
+        }
 
     override suspend fun createGroup(
         ownerId: String,

@@ -291,3 +291,70 @@ test('cada uno borra sus mensajes, nadie los edita', async () => {
   await assertFails(deleteDoc(doc(signedIn('host'), 'partidos/m2/mensajes/x')));
   await assertSucceeds(deleteDoc(doc(signedIn('ana'), 'partidos/m2/mensajes/x')));
 });
+
+// ------------------------------------------------------------ Chats de grupos y privados
+
+const seedSocial = () => environment.withSecurityRulesDisabled(async (context) => {
+  const db = context.firestore();
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'grupos/g1'), { duenoId: 'host', nombre: 'Pichanga', miembros: ['ana'] });
+  batch.set(doc(db, 'amistades/ana_host'), { deId: 'ana', paraId: 'host', miembros: ['ana', 'host'] });
+  await batch.commit();
+});
+
+test('los integrantes ven el grupo y su chat; los demás no', async () => {
+  await seedSocial();
+  await assertSucceeds(getDoc(doc(signedIn('ana'), 'grupos/g1')));
+  await assertSucceeds(getDocs(query(collection(signedIn('ana'), 'grupos'), where('miembros', 'array-contains', 'ana'))));
+  await assertFails(getDoc(doc(signedIn('luis'), 'grupos/g1')));
+  await assertSucceeds(addDoc(collection(signedIn('ana'), 'grupos/g1/mensajes'), message('ana')));
+  await assertSucceeds(addDoc(collection(signedIn('host'), 'grupos/g1/mensajes'), message('host')));
+  await assertSucceeds(getDocs(collection(signedIn('ana'), 'grupos/g1/mensajes')));
+  await assertFails(getDocs(collection(signedIn('luis'), 'grupos/g1/mensajes')));
+  await assertFails(addDoc(collection(signedIn('luis'), 'grupos/g1/mensajes'), message('luis')));
+});
+
+test('un integrante no puede editar ni borrar el grupo', async () => {
+  await seedSocial();
+  await assertFails(updateDoc(doc(signedIn('ana'), 'grupos/g1'), { nombre: 'Mío' }));
+  await assertFails(deleteDoc(doc(signedIn('ana'), 'grupos/g1')));
+});
+
+test('en el chat del grupo no se escribe a nombre de otro ni textos largos', async () => {
+  await seedSocial();
+  const messages = collection(signedIn('ana'), 'grupos/g1/mensajes');
+  await assertFails(addDoc(messages, message('host')));
+  await assertFails(addDoc(messages, message('ana', '')));
+  await assertFails(addDoc(messages, message('ana', 'x'.repeat(301))));
+  await assertFails(addDoc(messages, { ...message('ana'), extra: true }));
+});
+
+test('dos amigos chatean en privado; un tercero no lo ve', async () => {
+  await seedSocial();
+  await assertSucceeds(addDoc(collection(signedIn('ana'), 'chats/ana_host/mensajes'), message('ana')));
+  await assertSucceeds(addDoc(collection(signedIn('host'), 'chats/ana_host/mensajes'), message('host')));
+  await assertSucceeds(getDocs(collection(signedIn('host'), 'chats/ana_host/mensajes')));
+  await assertFails(getDocs(collection(signedIn('luis'), 'chats/ana_host/mensajes')));
+  await assertFails(addDoc(collection(signedIn('luis'), 'chats/ana_host/mensajes'), message('luis')));
+  // Los ids van en orden alfabético: no hay un segundo chat al revés.
+  await assertFails(addDoc(collection(signedIn('ana'), 'chats/host_ana/mensajes'), message('ana')));
+});
+
+test('sin amistad no hay chat privado', async () => {
+  await seedSocial();
+  await assertFails(addDoc(collection(signedIn('ana'), 'chats/ana_luis/mensajes'), message('ana')));
+  await environment.withSecurityRulesDisabled(async (context) => {
+    await deleteDoc(doc(context.firestore(), 'amistades/ana_host'));
+  });
+  await assertFails(getDocs(collection(signedIn('ana'), 'chats/ana_host/mensajes')));
+});
+
+test('en un chat privado cada uno borra solo sus mensajes', async () => {
+  await seedSocial();
+  await environment.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'chats/ana_host/mensajes/x'), { autorId: 'ana', texto: 'Hola', enviadoEn: Timestamp.now() });
+  });
+  await assertFails(updateDoc(doc(signedIn('ana'), 'chats/ana_host/mensajes/x'), { texto: 'Editado' }));
+  await assertFails(deleteDoc(doc(signedIn('host'), 'chats/ana_host/mensajes/x')));
+  await assertSucceeds(deleteDoc(doc(signedIn('ana'), 'chats/ana_host/mensajes/x')));
+});

@@ -25,6 +25,8 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 import com.vapsa.fulbazo.data.repository.FirestoreChatRepository
+import com.vapsa.fulbazo.data.repository.FirestoreConversationRepository
+import com.vapsa.fulbazo.domain.repository.ConversationRepository
 import com.vapsa.fulbazo.domain.repository.ChatRepository
 
 /**
@@ -77,6 +79,10 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindChatRepository(repository: FirestoreChatRepository): ChatRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindConversationRepository(repository: FirestoreConversationRepository): ConversationRepository
 
     /** Losas: API (Retrofit) con caché local (Room). */
     @Binds
