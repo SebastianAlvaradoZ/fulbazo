@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  🎬 <a href="#-video-de-demostración">Video de demostración</a> ·
+  🎬 <a href="https://www.youtube.com/watch?v=yLLH0JWkHUY">Video de demostración</a> ·
   🔗 <a href="https://vitrina.xrlabs.lat/proyectos/fulbazo-app-para-organizar-partidos-de-futbol">Ficha en Vitrina</a> ·
   👥 <a href="#-equipo">Equipo</a>
 </p>
@@ -489,8 +489,13 @@ oscuro) y quedan en `/sdcard/Android/media/com.vapsa.fulbazo/capturas/`.
 
 ## 🎬 Video de demostración
 
-<!-- TODO: reemplazar por el enlace de YouTube cuando el video esté grabado. -->
-▶️ **Video en YouTube: pendiente (TODO, aún no se graba).**
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=yLLH0JWkHUY">
+    <img src="https://img.youtube.com/vi/yLLH0JWkHUY/maxresdefault.jpg" width="640" alt="Video de demostración de Fulbazo en YouTube" />
+  </a>
+</p>
+
+▶️ **[Ver el video en YouTube](https://www.youtube.com/watch?v=yLLH0JWkHUY)**
 
 ---
 
