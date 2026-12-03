@@ -63,6 +63,534 @@
       "lng": -71.565,
       "direccion": "Plaza de Sachaca",
       "iluminacion": false
+    },
+    "losa-jose-luis-bustamante-y-rivero-1": {
+      "nombre": "Losa Deportiva Monterrey",
+      "distrito": "José Luis Bustamante y Rivero",
+      "lat": -16.428867,
+      "lng": -71.520204,
+      "direccion": "Avenida La Melgariana, Urbanización Monterrey",
+      "iluminacion": true
+    },
+    "losa-jose-luis-bustamante-y-rivero-2": {
+      "nombre": "Losa Deportiva La Melgariana",
+      "distrito": "José Luis Bustamante y Rivero",
+      "lat": -16.42743,
+      "lng": -71.521516,
+      "direccion": "Avenida Hartley, Villa Alejandros",
+      "iluminacion": true
+    },
+    "losa-jose-luis-bustamante-y-rivero-3": {
+      "nombre": "Losa Deportiva La Encalada",
+      "distrito": "José Luis Bustamante y Rivero",
+      "lat": -16.429831,
+      "lng": -71.516721,
+      "direccion": "La Encalada",
+      "iluminacion": true
+    },
+    "losa-jose-luis-bustamante-y-rivero-4": {
+      "nombre": "Losas Deportivas De Juan Pablo",
+      "distrito": "José Luis Bustamante y Rivero",
+      "lat": -16.433427,
+      "lng": -71.525255,
+      "direccion": "Avenida Francisco Miranda, Monterrico",
+      "iluminacion": true
+    },
+    "losa-jose-luis-bustamante-y-rivero-5": {
+      "nombre": "Losa Deportiva Fecia",
+      "distrito": "José Luis Bustamante y Rivero",
+      "lat": -16.428485,
+      "lng": -71.532116,
+      "direccion": "Fecia",
+      "iluminacion": true
+    },
+    "losa-jose-luis-bustamante-y-rivero-6": {
+      "nombre": "Losa Deportiva Asentamiento Humano Villa Hermoza Zona A",
+      "distrito": "José Luis Bustamante y Rivero",
+      "lat": -16.427575,
+      "lng": -71.546178,
+      "direccion": "Asentamiento Humano Villa Hermoza Zona A",
+      "iluminacion": true
+    },
+    "losa-cerro-colorado-1": {
+      "nombre": "Losa Deportiva José Santos Atahualpa",
+      "distrito": "Cerro Colorado",
+      "lat": -16.396828,
+      "lng": -71.571584,
+      "direccion": "Avenida Los Álamos, José Santos Atahualpa",
+      "iluminacion": true
+    },
+    "losa-yanahuara-1": {
+      "nombre": "Losa Deportiva Piedra Santa",
+      "distrito": "Yanahuara",
+      "lat": -16.396658,
+      "lng": -71.555866,
+      "direccion": "Sandro Botticcelli, Piedra Santa",
+      "iluminacion": true
+    },
+    "losa-cerro-colorado-2": {
+      "nombre": "Losa Deportiva 12 De Octubre",
+      "distrito": "Cerro Colorado",
+      "lat": -16.38959,
+      "lng": -71.553781,
+      "direccion": "Calle 7 de Junio, La Libertad",
+      "iluminacion": true
+    },
+    "losa-arequipa-1": {
+      "nombre": "Losa Deportiva Urbanización Villa Gloria",
+      "distrito": "Arequipa (Cercado)",
+      "lat": -16.409636,
+      "lng": -71.532999,
+      "direccion": "Tabada, Urbanización Villa Gloria",
+      "iluminacion": true
+    },
+    "losa-arequipa-2": {
+      "nombre": "Losa Deportiva Francisco Mostajo",
+      "distrito": "Arequipa (Cercado)",
+      "lat": -16.41259,
+      "lng": -71.532236,
+      "direccion": "Avenida Independencia, Urbanización Villa Gloria",
+      "iluminacion": true
+    },
+    "losa-arequipa-3": {
+      "nombre": "Losa Deportiva José Rodríguez Bustamante",
+      "distrito": "Arequipa (Cercado)",
+      "lat": -16.413854,
+      "lng": -71.529041,
+      "direccion": "Los Rosales, Urbanización Los Rosales",
+      "iluminacion": true
+    },
+    "losa-arequipa-4": {
+      "nombre": "Losa Deportiva Asvea",
+      "distrito": "Arequipa (Cercado)",
+      "lat": -16.410989,
+      "lng": -71.5264,
+      "direccion": "Nicolás SIlva, Urbanización Aproviord",
+      "iluminacion": true
+    },
+    "losa-arequipa-5": {
+      "nombre": "Losa Deportiva Urb. Las Orquideas",
+      "distrito": "Arequipa (Cercado)",
+      "lat": -16.409234,
+      "lng": -71.524779,
+      "direccion": "Urbanización las Orquídeas Manzana A, Urbanización Cabaña María",
+      "iluminacion": true
+    },
+    "losa-arequipa-6": {
+      "nombre": "Losa Deportiva La Aurora",
+      "distrito": "Arequipa (Cercado)",
+      "lat": -16.410134,
+      "lng": -71.521363,
+      "direccion": "Monterreal Isla, Urbanización Aurora",
+      "iluminacion": true
+    },
+    "losa-paucarpata-1": {
+      "nombre": "Losa Deportiva Villa María del Triunfo",
+      "distrito": "Paucarpata",
+      "lat": -16.420762,
+      "lng": -71.511431,
+      "direccion": "José Olaya, Villa María del Triunfo",
+      "iluminacion": true
+    },
+    "losa-paucarpata-2": {
+      "nombre": "Losa Deportiva La Colonial",
+      "distrito": "Paucarpata",
+      "lat": -16.426563,
+      "lng": -71.508464,
+      "direccion": "Claveles, La Colonial",
+      "iluminacion": true
+    },
+    "losa-jose-luis-bustamante-y-rivero-7": {
+      "nombre": "Losa Deportiva Alas del Sur",
+      "distrito": "José Luis Bustamante y Rivero",
+      "lat": -16.432678,
+      "lng": -71.511936,
+      "direccion": "Alas del Sur, Urbanización Alas del Sur",
+      "iluminacion": true
+    },
+    "losa-jose-luis-bustamante-y-rivero-8": {
+      "nombre": "Losa Deportiva La Florida",
+      "distrito": "José Luis Bustamante y Rivero",
+      "lat": -16.435529,
+      "lng": -71.516576,
+      "direccion": "Avenida Túpac Amaru, Mi Perú",
+      "iluminacion": true
+    },
+    "losa-jose-luis-bustamante-y-rivero-9": {
+      "nombre": "Losa Deportiva de Urbanización Dolores",
+      "distrito": "José Luis Bustamante y Rivero",
+      "lat": -16.437731,
+      "lng": -71.524023,
+      "direccion": "Malecón Dolores, Urbanización Santa Clara",
+      "iluminacion": true
+    },
+    "losa-cerro-colorado-3": {
+      "nombre": "Losa Deportiva Cerro Viejo",
+      "distrito": "Cerro Colorado",
+      "lat": -16.380316,
+      "lng": -71.555349,
+      "direccion": "Pueblo Viejo",
+      "iluminacion": true
+    },
+    "losa-cayma-1": {
+      "nombre": "Losa Deportiva Ingenieros",
+      "distrito": "Cayma",
+      "lat": -16.384815,
+      "lng": -71.549192,
+      "direccion": "Calle Los Arces, Urbanización Avidge",
+      "iluminacion": true
+    },
+    "losa-cerro-colorado-4": {
+      "nombre": "Complejo Deportivo Cerrito los Alvarez",
+      "distrito": "Cerro Colorado",
+      "lat": -16.389434,
+      "lng": -71.552213,
+      "direccion": "San José, La Libertad",
+      "iluminacion": true
+    },
+    "losa-cerro-colorado-5": {
+      "nombre": "Losa Deportiva Nro 10 Yanahuara",
+      "distrito": "Cerro Colorado",
+      "lat": -16.391287,
+      "lng": -71.552007,
+      "direccion": "Avenida Challapampa, La Libertad",
+      "iluminacion": true
+    },
+    "losa-cayma-2": {
+      "nombre": "Losa Deportiva Señor de la Caña",
+      "distrito": "Cayma",
+      "lat": -16.392432,
+      "lng": -71.549528,
+      "direccion": "Calle Señor de la Caña, Cayma",
+      "iluminacion": false
+    },
+    "losa-cerro-colorado-6": {
+      "nombre": "Losa Deportiva Pueblo Joven Túpac Amaru",
+      "distrito": "Cerro Colorado",
+      "lat": -16.386551,
+      "lng": -71.571041,
+      "direccion": "Calle Cristóbal Colón, Pueblo Joven Túpac Amaru",
+      "iluminacion": true
+    },
+    "losa-cerro-colorado-7": {
+      "nombre": "Losa Deportiva Valle Blanco",
+      "distrito": "Cerro Colorado",
+      "lat": -16.388983,
+      "lng": -71.568947,
+      "direccion": "Avenida Garcilazo de la Vega, Valle Blanco",
+      "iluminacion": true
+    },
+    "losa-sachaca-1": {
+      "nombre": "Losa Deportiva Victor Maldonado",
+      "distrito": "Sachaca",
+      "lat": -16.426624,
+      "lng": -71.58324,
+      "direccion": "Avenida Daniel Alcides Carrión, Victor Maldonado",
+      "iluminacion": true
+    },
+    "losa-sachaca-2": {
+      "nombre": "Losa Deportiva Buena Vista",
+      "distrito": "Sachaca",
+      "lat": -16.439033,
+      "lng": -71.57987,
+      "direccion": "Alata",
+      "iluminacion": true
+    },
+    "losa-jacobo-hunter-1": {
+      "nombre": "Losa Deportiva La Colina",
+      "distrito": "Jacobo Hunter",
+      "lat": -16.435477,
+      "lng": -71.561484,
+      "direccion": "Morro de Arica",
+      "iluminacion": true
+    },
+    "losa-socabaya-1": {
+      "nombre": "Losa Deportiva San Martín de Socabaya 1",
+      "distrito": "Socabaya",
+      "lat": -16.447459,
+      "lng": -71.535904,
+      "direccion": "Pasaje Jorge Basadre, San Martín de Socabaya",
+      "iluminacion": true
+    },
+    "losa-socabaya-2": {
+      "nombre": "Losa Deportiva San Martín de Socabaya 2",
+      "distrito": "Socabaya",
+      "lat": -16.448903,
+      "lng": -71.526239,
+      "direccion": "San Martín de Socabaya",
+      "iluminacion": false
+    },
+    "losa-jose-luis-bustamante-y-rivero-10": {
+      "nombre": "Losa Deportiva de Simón Bolivar",
+      "distrito": "José Luis Bustamante y Rivero",
+      "lat": -16.444921,
+      "lng": -71.515546,
+      "direccion": "Avenida Caracas, Urbanización La Breña",
+      "iluminacion": true
+    },
+    "losa-jose-luis-bustamante-y-rivero-11": {
+      "nombre": "Losa Deportiva De Urbanización Ricardo Palma",
+      "distrito": "José Luis Bustamante y Rivero",
+      "lat": -16.447096,
+      "lng": -71.515403,
+      "direccion": "Avenida Caracas, Urbanización La Breña",
+      "iluminacion": true
+    },
+    "losa-jose-luis-bustamante-y-rivero-12": {
+      "nombre": "Losa Deportiva Las Esmeraldas",
+      "distrito": "José Luis Bustamante y Rivero",
+      "lat": -16.453385,
+      "lng": -71.514183,
+      "direccion": "Avenida Las Esmeraldas, Villa Las Esmeraldas",
+      "iluminacion": true
+    },
+    "losa-sabandia-1": {
+      "nombre": "Losa Deportiva Umapalca",
+      "distrito": "Sabandía",
+      "lat": -16.455401,
+      "lng": -71.516624,
+      "direccion": "Av. 2, Umapalca",
+      "iluminacion": true
+    },
+    "losa-tiabaya-1": {
+      "nombre": "Complejo Deportivo p.joven 8 De Diciembre",
+      "distrito": "Tiabaya",
+      "lat": -16.440935,
+      "lng": -71.587869,
+      "direccion": "Avelino Cáceres, San Pedro",
+      "iluminacion": true
+    },
+    "losa-tiabaya-2": {
+      "nombre": "Cancha De Fútbol De Patasagua",
+      "distrito": "Tiabaya",
+      "lat": -16.441794,
+      "lng": -71.60386,
+      "direccion": "Santiago Ortega, Perales",
+      "iluminacion": true
+    },
+    "losa-tiabaya-3": {
+      "nombre": "Losa de Guadalupe",
+      "distrito": "Tiabaya",
+      "lat": -16.436957,
+      "lng": -71.588523,
+      "direccion": "Mariano Melgar, Santa María de Guadalupe",
+      "iluminacion": true
+    },
+    "losa-sachaca-3": {
+      "nombre": "Corazon De Jesús Sachaca",
+      "distrito": "Sachaca",
+      "lat": -16.431342,
+      "lng": -71.583776,
+      "direccion": "Calle Pasos del Señor, José María Arguedas",
+      "iluminacion": true
+    },
+    "losa-sachaca-4": {
+      "nombre": "Cancha sintética San Antonio",
+      "distrito": "Sachaca",
+      "lat": -16.433799,
+      "lng": -71.567295,
+      "direccion": "Valencia, La Catedral",
+      "iluminacion": true
+    },
+    "losa-sachaca-5": {
+      "nombre": "Canchas sintéticas EL GOLAZO",
+      "distrito": "Sachaca",
+      "lat": -16.417341,
+      "lng": -71.5627,
+      "direccion": "Avenida Fernandini, Los Sauces de Fernandini",
+      "iluminacion": true
+    },
+    "losa-yanahuara-2": {
+      "nombre": "Cancha Sintética Tahuaycani",
+      "distrito": "Yanahuara",
+      "lat": -16.405888,
+      "lng": -71.556698,
+      "direccion": "Avenida Bustamente de la Fuente, Las Señoritas",
+      "iluminacion": true
+    },
+    "losa-cerro-colorado-8": {
+      "nombre": "Losa deportiva Nazareno Cerro Colorado",
+      "distrito": "Cerro Colorado",
+      "lat": -16.329009,
+      "lng": -71.550021,
+      "direccion": "Asociación Prolongación Habitacional Chachani",
+      "iluminacion": true
+    },
+    "losa-cayma-3": {
+      "nombre": "Losa Deportiva Asociación Prolongación Habitacional Chachani",
+      "distrito": "Cayma",
+      "lat": -16.318823,
+      "lng": -71.542767,
+      "direccion": "Asociación Prolongación Habitacional Chachani",
+      "iluminacion": true
+    },
+    "losa-cerro-colorado-9": {
+      "nombre": "Losa Deportiva los angeles del sur zn B",
+      "distrito": "Cerro Colorado",
+      "lat": -16.307991,
+      "lng": -71.54741,
+      "direccion": "Asociación Prolongación Habitacional Chachani",
+      "iluminacion": true
+    },
+    "losa-cerro-colorado-10": {
+      "nombre": "Asociación Los Ángeles del Sur",
+      "distrito": "Cerro Colorado",
+      "lat": -16.308812,
+      "lng": -71.547516,
+      "direccion": "Los Ángeles del Sur Zona B",
+      "iluminacion": true
+    },
+    "losa-cayma-4": {
+      "nombre": "Cancha de fútbol Cabrerias",
+      "distrito": "Cayma",
+      "lat": -16.302507,
+      "lng": -71.545305,
+      "direccion": "Avenida Quiñota, 28 de Julio B",
+      "iluminacion": true
+    },
+    "losa-cayma-5": {
+      "nombre": "Losa Deportiva Cabrerias B",
+      "distrito": "Cayma",
+      "lat": -16.297751,
+      "lng": -71.546491,
+      "direccion": "Cabrerias B",
+      "iluminacion": true
+    },
+    "losa-cayma-6": {
+      "nombre": "Losa Deportiva Los Jazmines - Zona B",
+      "distrito": "Cayma",
+      "lat": -16.291632,
+      "lng": -71.520994,
+      "direccion": "Avenida Charcani",
+      "iluminacion": true
+    },
+    "losa-cayma-7": {
+      "nombre": "Losa Deportiva los Jazmines zona A",
+      "distrito": "Cayma",
+      "lat": -16.297777,
+      "lng": -71.522674,
+      "direccion": "Avenida Charcani",
+      "iluminacion": true
+    },
+    "losa-cayma-8": {
+      "nombre": "Losa Deportiva Los Pioneros de Cayma Zona B",
+      "distrito": "Cayma",
+      "lat": -16.305159,
+      "lng": -71.522858,
+      "direccion": "Avenida Charcani",
+      "iluminacion": true
+    },
+    "losa-alto-selva-alegre-1": {
+      "nombre": "Cancha ampliación villa ecologica",
+      "distrito": "Alto Selva Alegre",
+      "lat": -16.352832,
+      "lng": -71.519068,
+      "direccion": "Alto Selva Alegre",
+      "iluminacion": true
+    },
+    "losa-cayma-9": {
+      "nombre": "Parque Zoraida Montes Revilla",
+      "distrito": "Cayma",
+      "lat": -16.356055,
+      "lng": -71.544385,
+      "direccion": "Calle Sucre, Villa El Mirador",
+      "iluminacion": true
+    },
+    "losa-cayma-10": {
+      "nombre": "Complejo Deportivo Ampliación la Tomilla Comité 16",
+      "distrito": "Cayma",
+      "lat": -16.357306,
+      "lng": -71.547536,
+      "direccion": "Mirador, La Tomilla",
+      "iluminacion": true
+    },
+    "losa-cayma-11": {
+      "nombre": "Losa Deportiva La Tomilla",
+      "distrito": "Cayma",
+      "lat": -16.361508,
+      "lng": -71.546207,
+      "direccion": "Calle César Vallejo, La Tomilla",
+      "iluminacion": true
+    },
+    "losa-paucarpata-3": {
+      "nombre": "Campo deportivo Los Portales",
+      "distrito": "Paucarpata",
+      "lat": -16.415492,
+      "lng": -71.464815,
+      "direccion": "Villa Santa Rosa",
+      "iluminacion": true
+    },
+    "losa-paucarpata-4": {
+      "nombre": "Complejo Deportivo Balneario de Jesus",
+      "distrito": "Paucarpata",
+      "lat": -16.420474,
+      "lng": -71.470783,
+      "direccion": "Belén, Balneario de Jesús",
+      "iluminacion": true
+    },
+    "losa-paucarpata-5": {
+      "nombre": "Losa deportiva loco vargas",
+      "distrito": "Paucarpata",
+      "lat": -16.414727,
+      "lng": -71.470481,
+      "direccion": "Calle Brasil, Señor de los Milagros",
+      "iluminacion": true
+    },
+    "losa-paucarpata-6": {
+      "nombre": "Losa Deportiva la Pampa",
+      "distrito": "Paucarpata",
+      "lat": -16.411413,
+      "lng": -71.476776,
+      "direccion": "Calle Sinai, La Posada de Cristo",
+      "iluminacion": true
+    },
+    "losa-arequipa-7": {
+      "nombre": "Complejo Deportivo Cesar Vallejo",
+      "distrito": "Arequipa (Cercado)",
+      "lat": -16.396296,
+      "lng": -71.546922,
+      "direccion": "Avenida José Abelardo Quiñones, Urbanización Los Ángeles",
+      "iluminacion": false
+    },
+    "losa-tiabaya-4": {
+      "nombre": "Minicomplejo san Jose",
+      "distrito": "Tiabaya",
+      "lat": -16.439261,
+      "lng": -71.599793,
+      "direccion": "Santiago Ortega, Perales",
+      "iluminacion": true
+    },
+    "losa-tiabaya-5": {
+      "nombre": "Parque San Isidro",
+      "distrito": "Tiabaya",
+      "lat": -16.445871,
+      "lng": -71.588691,
+      "direccion": "Antigua Panamericana Sur, Tiabaya",
+      "iluminacion": true
+    },
+    "losa-tiabaya-6": {
+      "nombre": "Cancha deportiva Los Perales",
+      "distrito": "Tiabaya",
+      "lat": -16.446106,
+      "lng": -71.589531,
+      "direccion": "Calle César Vallejo, Tiabaya",
+      "iluminacion": true
+    },
+    "losa-tiabaya-7": {
+      "nombre": "Polideportivo de Tiabaya",
+      "distrito": "Tiabaya",
+      "lat": -16.447249,
+      "lng": -71.591051,
+      "direccion": "Calle José Olaya, Tiabaya",
+      "iluminacion": true
+    },
+    "losa-tiabaya-8": {
+      "nombre": "Losa deportiva Alto Cerro Verde",
+      "distrito": "Tiabaya",
+      "lat": -16.453931,
+      "lng": -71.613919,
+      "direccion": "Calle 7, Alto Cerro Verde",
+      "iluminacion": true
     }
   }
 }
